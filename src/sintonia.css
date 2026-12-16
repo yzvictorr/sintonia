@@ -302,3 +302,41 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 @keyframes flipT{0%{transform:rotateY(90deg) scale(.8);opacity:0}100%{transform:none;opacity:1}}
 @media (max-width:760px){.ladder{padding-left:16px}.orow::before{left:-12px;width:9px}.orow .pos{width:26px;font-size:15px}.otxt b{font-size:17px}.lend span{display:none}}
 @media (prefers-reduced-motion:reduce){.eq i,.ladder .rail i,.lives i,body::before{animation:none}}
+
+/* ===================== v3 ===================== */
+.lives i.half{clip-path:inset(0 50% 0 0);margin-right:-.45em}
+.pill.flashp{background:linear-gradient(90deg,#ffd23f,#ff8a3d);color:#1d1504;border-color:transparent;font-weight:800;animation:pulse 1.2s infinite}
+.theme.isflash{border-color:rgba(255,210,63,.6);box-shadow:0 0 30px rgba(255,210,63,.2)}
+.theme.isflash .eq i{background:linear-gradient(0deg,#ffd23f,#ff8a3d)}
+.vin.isflash{background:radial-gradient(circle at 50% 50%,rgba(90,60,0,.92),rgba(10,6,0,.97))}
+.flashbig{font:900 clamp(26px,5vw,44px) var(--display);text-transform:uppercase;letter-spacing:.06em;color:#ffd23f;text-shadow:0 0 24px rgba(255,210,63,.8);animation:pulse 0.6s infinite}
+.vin.isflash .vinbox h1{background:linear-gradient(90deg,#ffd23f,#fff 50%,#ff8a3d);-webkit-background-clip:text;background-clip:text}
+/* tier list cooperativa */
+.tc{display:grid;gap:2px;text-align:left;padding:7px 12px;border-radius:11px;background:linear-gradient(180deg,#1d1238,#140b29);border:1.5px solid var(--c);font-weight:800;font-size:15px;color:var(--ink);box-shadow:0 4px 12px rgba(0,0,0,.25);min-height:0;cursor:pointer}
+.tc small{font-size:11px;font-weight:600;color:var(--muted);display:flex;gap:4px;align-items:center}
+.tc.sel{box-shadow:0 0 0 2px var(--cy),0 0 20px rgba(0,229,255,.5);transform:scale(1.05)}
+.tc.mine{cursor:default;opacity:.85;border-style:dashed}
+.tc.moved{animation:blink 1.2s}
+.tc .tchip{width:20px;height:20px;font-size:13px;border-radius:5px}
+.tc.hid{opacity:.55;cursor:default}.tc.hid.next{opacity:1;border-color:#ffd23f;animation:pulse 1.2s infinite}
+.tc.rv{cursor:default}.tc.rv.hit{border-color:var(--pitch);background:linear-gradient(180deg,rgba(25,195,125,.22),#140b29)}
+.tc.rv.near{border-color:#ffd23f;background:linear-gradient(180deg,rgba(255,210,63,.18),#140b29)}
+.tc.rv.miss{border-color:var(--red);background:linear-gradient(180deg,rgba(255,77,97,.22),#140b29)}
+.tc.rv.now{animation:spot 1.4s ease-out both}.tc.rv.now.miss{animation:shake .6s .3s both,spot 1.4s ease-out both}
+.coopb .trow{min-height:70px}
+.drop.can{cursor:pointer;outline:2px dashed rgba(0,229,255,.35);outline-offset:-2px}
+.drop.can:hover{outline-color:var(--cy);background:rgba(0,229,255,.06)}
+.pool{margin-top:10px;padding:10px 12px;border-radius:14px;background:repeating-linear-gradient(45deg,rgba(255,255,255,.02) 0 10px,transparent 10px 20px),var(--surface);border:1px dashed #4a3a78;display:grid;gap:8px}
+.pool .titems{padding:0;min-height:40px}
+.revprog .dots i.near{background:#ffd23f;border-color:#ffd23f;box-shadow:0 0 10px #ffd23f}
+/* turma */
+.turma{border-color:rgba(255,210,63,.3)!important}
+.tlist{display:flex;flex-wrap:wrap;gap:6px}
+.tt{display:inline-flex;align-items:center;gap:8px;padding:5px 6px 5px 12px;border-radius:10px;background:var(--bg2);border:1px solid var(--line)}
+.tt small{color:var(--muted);font-size:11px}
+.tt .btn{min-height:26px;padding:0 8px}
+.catpick button.turmacat{border-color:rgba(255,210,63,.5)}
+.catpick button.turmacat.on{background:rgba(255,210,63,.1)}
+.deal{display:grid;justify-items:center;gap:34px}
+.peek{white-space:nowrap}
+.imgbar{margin-top:14px}

@@ -652,15 +652,21 @@ if (false) module.exports = { CATS, ALL_THEMES };
 const TIERS = ["S", "A", "B", "C", "D", "F"];
 const COLORS = ["#00e5ff", "#ff2bd6", "#f7c948", "#19c37d", "#ff7a45", "#a98bff", "#ff4d61", "#3fa9f5", "#c6f432", "#ff9ecb", "#2fe0c0", "#ffd24a", "#8b9dff", "#ff6b9e", "#7ee787", "#ffb86b"];
 const MAX_PLAYERS = 16;
-const DEF = { mode: "escala", play: "coop", cats: [], rounds: 5, cards: 1, lives: 3, tAns: 90, tOrd: 180, tVote: 45 };
+const DEF = { mode: "escala", play: "coop", cats: [], rounds: 5, cards: 1, lives: 3, tAns: 90, tOrd: 180, tVote: 45, flash: 1 };
+const FLASH = { tAns: 35, tOrd: 35, tVote: 15 }; // rodada relâmpago
+const REV_FIRST = 2200, REV_MS = 4200, REV_MS_TIER = 3000;
 
 function rnd(n) { return Math.floor(Math.random() * n); }
 function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 function clamp(x, a, b) { return Math.max(a, Math.min(b, x)); }
 function cleanTxt(s, n) { return String(s == null ? "" : s).replace(/\s+/g, " ").trim().slice(0, n); }
+function isCoop(S) { return S.settings.play === "coop"; }
+function isTier(S) { return S.settings.mode === "tier"; }
+function tmr(S, k) { return S.flash ? FLASH[k] : S.settings[k]; }
+function fmtL(x) { return String(Math.round(x * 2) / 2).replace(".", ","); }
 
 function newGame(code, pid, name) {
-  const S = { code, owner: pid, hostPid: pid, phase: "lobby", settings: Object.assign({}, DEF), players: [], round: 0, theme: null, used: [], cards: [], chat: [], log: [], on: {}, rev: 0, seqs: {}, uid: code + ":" + Date.now() };
+  const S = { code, owner: pid, hostPid: pid, phase: "lobby", settings: Object.assign({}, DEF), players: [], round: 0, theme: null, used: [], cards: [], chat: [], log: [], on: {}, rev: 0, seqs: {}, uid: code + ":" + Date.now(), turma: null };
   addPlayer(S, pid, name);
   return S;
 }
@@ -676,12 +682,14 @@ function P(S, pid) { return S.players.find(p => p.pid === pid); }
 function addLog(S, t, k) { S.log.push({ t, k: k || "" }); if (S.log.length > 40) S.log.splice(0, S.log.length - 40); }
 function isOn(S, pid) { return !S.on || S.on[pid] !== 0; } // sem informação = online
 
-/* ---------- temas ---------- */
+/* ---------- temas (banco fixo + temas da turma) ---------- */
 function themePool(S) {
-  const sel = S.settings.cats && S.settings.cats.length ? S.settings.cats : CATS.map(c => c.id);
+  const all = CATS.map(c => c.id).concat(S.turma && S.turma.list.length ? ["turma"] : []);
+  const sel = S.settings.cats && S.settings.cats.length ? S.settings.cats : all;
   const pool = [];
   CATS.forEach(c => { if (sel.includes(c.id)) c.list.forEach((th, i) => pool.push(Object.assign({ cat: c.id, key: c.id + ":" + i }, th))); });
-  return pool;
+  if (sel.includes("turma") && S.turma) S.turma.list.forEach(th => pool.push({ t: th.t, lo: th.lo, hi: th.hi, cat: "turma", key: "turma:" + th.t }));
+  return pool.length ? pool : CATS[0].list.map((th, i) => Object.assign({ cat: CATS[0].id, key: CATS[0].id + ":" + i }, th));
 }
 function drawTheme(S) {
   const pool = themePool(S); let free = pool.filter(x => !S.used.includes(x.key));
@@ -700,48 +708,61 @@ function dealTiers(n) {
   return Array.from({ length: n }, (_, i) => i % 6);
 }
 function startRound(S, t) {
-  S.round++; S.theme = drawTheme(S); S.res = null; S.tier = null; S.order = null; S.priv = {};
+  S.round++;
+  // rodada relâmpago: surpresa a partir da 2ª rodada, nunca duas seguidas
+  S.flash = !!S.settings.flash && S.round > 1 && !S.lastFlash && Math.random() < 0.3; S.lastFlash = S.flash;
+  S.theme = drawTheme(S); S.res = null; S.tier = null; S.order = null; S.priv = {}; S.place = null;
   const per = cardsPer(S), cards = [];
   S.players.forEach(p => { for (let k = 0; k < per; k++) cards.push({ id: "c" + S.round + "_" + cards.length, pid: p.pid, v: 0, ans: "" }); });
-  if (S.settings.mode === "escala") { const nums = shuffle(Array.from({ length: 100 }, (_, i) => i + 1)); cards.forEach((c, i) => c.v = nums[i]); }
+  if (!isTier(S)) { const nums = shuffle(Array.from({ length: 100 }, (_, i) => i + 1)); cards.forEach((c, i) => c.v = nums[i]); }
   else { const ts = dealTiers(cards.length); cards.forEach((c, i) => c.v = ts[i]); }
-  S.cards = cards; S.phase = "answer"; S.phaseT = t; S.dl = S.settings.tAns ? t + S.settings.tAns * 1000 : 0;
+  S.cards = cards; S.phase = "answer"; S.phaseT = t; S.dl = tmr(S, "tAns") ? t + tmr(S, "tAns") * 1000 : 0;
   S.players.forEach(p => p.ready = false);
-  addLog(S, `Rodada ${S.round}: ${S.theme.t}`, "round");
+  addLog(S, `${S.flash ? "⚡ Rodada relâmpago" : "Rodada"} ${S.round}: ${S.theme.t}`, "round");
 }
 function allAnswered(S) { return S.cards.every(c => c.ans || !isOn(S, c.pid)); }
 function fillBlank(S) { S.cards.forEach(c => { if (!c.ans) c.ans = "(sem resposta)"; }); }
+function setPhase(S, ph, t, dlSec) { S.phase = ph; S.phaseT = t; S.dl = dlSec ? t + dlSec * 1000 : 0; S.players.forEach(p => p.ready = false); }
 
 function toOrder(S, t) {
   fillBlank(S);
-  if (S.settings.mode === "tier") return toTierVote(S, t);
-  S.phase = "order"; S.phaseT = t; S.dl = S.settings.tOrd ? t + S.settings.tOrd * 1000 : 0;
-  S.players.forEach(p => p.ready = false);
-  if (S.settings.play === "coop") S.order = shuffle(S.cards.map(c => c.id));
+  if (isTier(S)) {
+    if (isCoop(S)) { S.place = {}; S.cards.forEach(c => S.place[c.id] = null); return setPhase(S, "tplace", t, tmr(S, "tOrd")); }
+    return toTierVote(S, t);
+  }
+  setPhase(S, "order", t, tmr(S, "tOrd"));
+  if (isCoop(S)) S.order = shuffle(S.cards.map(c => c.id));
   else { S.priv = {}; S.players.forEach(p => { S.priv[p.pid] = shuffle(S.cards.filter(c => c.pid !== p.pid).map(c => c.id)); }); }
 }
-// maior subsequência crescente: as cartas fora dela são as que estavam no lugar errado
+function card(S, id) { return S.cards.find(c => c.id === id); }
 function lisKeep(vals) {
   const n = vals.length, len = Array(n).fill(1), prev = Array(n).fill(-1);
   for (let i = 0; i < n; i++) for (let j = 0; j < i; j++) if (vals[j] < vals[i] && len[j] + 1 > len[i]) { len[i] = len[j] + 1; prev[i] = j; }
   let best = -1; for (let i = 0; i < n; i++) if (best < 0 || len[i] > len[best]) best = i;
   const keep = new Set(); for (let i = best; i >= 0; i = prev[i]) keep.add(i); return keep;
 }
-function card(S, id) { return S.cards.find(c => c.id === id); }
-const REV_FIRST = 2200, REV_MS = 4200;
+// fecha a rodada cooperativa: custo de cada carta em vidas
+function coopResult(S, order, cost) {
+  const wrong = order.filter(id => cost[id] > 0), lost = order.reduce((s, id) => s + (cost[id] || 0), 0), perfect = lost === 0;
+  const lives0 = S.coop.lives, bonus = perfect ? (S.flash ? 2 : 1) : 0;
+  S.coop.lives = lives0 - lost; if (bonus) { S.coop.lives = Math.min(S.coop.lives + bonus, S.settings.lives + 3); S.coop.perfect++; }
+  S.coop.hist.push({ round: S.round, theme: S.theme.t, lost, n: S.cards.length, flash: !!S.flash });
+  S.coopShow = lives0;
+  return { order, wrong, cost, lost, perfect, bonus, lives: S.coop.lives, lives0 };
+}
 function toReveal(S, t) {
-  S.phase = "reveal"; S.phaseT = t; S.players.forEach(p => p.ready = false);
-  S.revN = 0; S.dl = t + REV_FIRST;
+  setPhase(S, "reveal", t, 0); S.revN = 0; S.dl = t + REV_FIRST;
+  if (isTier(S)) { // tier list cooperativa: revela do F até o S
+    const order = S.cards.slice().sort((a, b) => S.place[b.id] - S.place[a.id] || S.cards.indexOf(a) - S.cards.indexOf(b)).map(c => c.id), cost = {};
+    S.cards.forEach(c => { const d = Math.abs(S.place[c.id] - c.v); cost[c.id] = d === 0 ? 0 : d === 1 ? 0.5 : 1; });
+    S.res = coopResult(S, order, cost); S.res.place = Object.assign({}, S.place); return;
+  }
   const truth = S.cards.slice().sort((a, b) => a.v - b.v).map(c => c.id);
-  if (S.settings.play === "coop") {
+  if (isCoop(S)) {
     // regra do Ito: uma carta está errada se tem alguma carta MENOR colocada acima dela
-    const vals = S.order.map(id => card(S, id).v);
-    const wrong = S.order.filter((id, i) => vals.slice(i + 1).some(v => v < vals[i])), lost = wrong.length, perfect = lost === 0;
-    const lives0 = S.coop.lives;
-    S.coop.lives -= lost; if (perfect) { S.coop.lives = Math.min(S.coop.lives + 1, S.settings.lives + 3); S.coop.perfect++; }
-    S.coop.hist.push({ round: S.round, theme: S.theme.t, lost, n: S.cards.length });
-    S.res = { truth, order: S.order.slice(), wrong, lost, perfect, lives: S.coop.lives, lives0 };
-    S.coopShow = lives0; // vidas mostradas durante a revelação
+    const vals = S.order.map(id => card(S, id).v), cost = {};
+    S.order.forEach((id, i) => cost[id] = vals.slice(i + 1).some(v => v < vals[i]) ? 1 : 0);
+    S.res = coopResult(S, S.order.slice(), cost); S.res.truth = truth;
   } else {
     const gain = {}, exact = {}; S.players.forEach(p => gain[p.pid] = { order: 0, bonus: 0 });
     S.players.forEach(p => {
@@ -749,6 +770,7 @@ function toReveal(S, t) {
       L.forEach((id, i) => { const d = Math.abs(i - tr.indexOf(id)); gain[p.pid].order += d === 0 ? 2 : d === 1 ? 1 : 0; if (d === 0) exact[id] = (exact[id] || 0) + 1; });
     });
     S.cards.forEach(c => { const judges = S.players.filter(p => p.pid !== c.pid && (S.priv[p.pid] || []).length).length; if (judges && (exact[c.id] || 0) > judges / 2) gain[c.pid].bonus += 2; });
+    if (S.flash) Object.values(gain).forEach(g => { g.order *= 2; g.bonus *= 2; });
     S.res = { truth, gain, exact, priv: S.priv, order: truth };
   }
 }
@@ -757,20 +779,20 @@ function revDone(S) { return S.phase === "reveal" && S.revN >= revList(S).length
 function revStep(S, t, all) {
   const n = revList(S).length; if (S.revN >= n) return false;
   S.revN = all ? n : S.revN + 1;
-  if (S.settings.play === "coop") { const shown = revList(S).slice(0, S.revN); S.coopShow = S.res.lives0 - S.res.wrong.filter(id => shown.includes(id)).length; }
-  if (S.revN >= n) { S.dl = 0; finishReveal(S); } else S.dl = t + REV_MS;
+  if (isCoop(S)) { const shown = revList(S).slice(0, S.revN); S.coopShow = S.res.lives0 - shown.reduce((s, id) => s + (S.res.cost[id] || 0), 0); }
+  if (S.revN >= n) { S.dl = 0; finishReveal(S); } else S.dl = t + (isTier(S) ? REV_MS_TIER : REV_MS);
   S.revT = t; return true;
 }
 function finishReveal(S) {
-  if (S.settings.play === "coop") { const r = S.res; addLog(S, r.perfect ? `Rodada perfeita! +1 vida (${S.coop.lives})` : `${r.lost} ${r.lost === 1 ? "carta fora" : "cartas fora"} de ordem: −${r.lost} ${r.lost === 1 ? "vida" : "vidas"} (${Math.max(0, S.coop.lives)})`, r.perfect ? "good" : "bad"); S.coopShow = S.coop.lives; }
-  else S.players.forEach(p => p.pts += S.res.gain[p.pid].order + S.res.gain[p.pid].bonus);
+  if (isCoop(S)) {
+    const r = S.res, what = isTier(S) ? "fora do tier" : "fora de ordem";
+    addLog(S, r.perfect ? `Rodada perfeita! +${r.bonus} vida (${fmtL(S.coop.lives)})` : `${r.wrong.length} ${r.wrong.length === 1 ? "carta" : "cartas"} ${what}: −${fmtL(r.lost)} (${fmtL(Math.max(0, S.coop.lives))})`, r.perfect ? "good" : "bad");
+    S.coopShow = S.coop.lives;
+  } else S.players.forEach(p => p.pts += S.res.gain[p.pid].order + S.res.gain[p.pid].bonus);
 }
 
-/* ---------- tier list ---------- */
-function toTierVote(S, t) {
-  S.tier = { queue: shuffle(S.cards.map(c => c.id)), cur: 0, votes: {}, done: [] };
-  S.phase = "tvote"; S.phaseT = t; S.dl = S.settings.tVote ? t + S.settings.tVote * 1000 : 0; S.players.forEach(p => p.ready = false);
-}
+/* ---------- tier list por pontos ---------- */
+function toTierVote(S, t) { S.tier = { queue: shuffle(S.cards.map(c => c.id)), cur: 0, votes: {}, done: [] }; setPhase(S, "tvote", t, tmr(S, "tVote")); }
 function curCard(S) { return S.tier && card(S, S.tier.queue[S.tier.cur]); }
 function voters(S) { const c = curCard(S); return S.players.filter(p => c && p.pid !== c.pid); }
 function allVoted(S) { return voters(S).every(p => S.tier.votes[p.pid] != null || !isOn(S, p.pid)); }
@@ -778,32 +800,32 @@ function tierClose(S, t) {
   const c = curCard(S), V = S.tier.votes, cnt = [0, 0, 0, 0, 0, 0]; let sum = 0, n = 0;
   Object.entries(V).forEach(([pid, v]) => { if (pid !== c.pid) { cnt[v]++; sum += v; n++; } });
   let placed;
-  if (!n) placed = 2; // ninguém votou: fica no meio (B)
+  if (!n) placed = 2;
   else { const mx = Math.max(...cnt), tied = cnt.map((x, i) => x === mx ? i : -1).filter(i => i >= 0), avg = sum / n; placed = tied.sort((a, b) => Math.abs(a - avg) - Math.abs(b - avg) || a - b)[0]; }
-  const pts = {};
-  Object.entries(V).forEach(([pid, v]) => { if (pid === c.pid) return; const d = Math.abs(v - c.v); const g = d === 0 ? 2 : d === 1 ? 1 : 0; if (g) pts[pid] = (pts[pid] || 0) + g; });
-  const dOwn = Math.abs(placed - c.v), go = dOwn === 0 ? 3 : dOwn === 1 ? 1 : 0; if (go) pts[c.pid] = (pts[c.pid] || 0) + go;
+  const pts = {}, mul = S.flash ? 2 : 1;
+  Object.entries(V).forEach(([pid, v]) => { if (pid === c.pid) return; const d = Math.abs(v - c.v); const g = (d === 0 ? 2 : d === 1 ? 1 : 0) * mul; if (g) pts[pid] = (pts[pid] || 0) + g; });
+  const dOwn = Math.abs(placed - c.v), go = (dOwn === 0 ? 3 : dOwn === 1 ? 1 : 0) * mul; if (go) pts[c.pid] = (pts[c.pid] || 0) + go;
   Object.entries(pts).forEach(([pid, g]) => { const p = P(S, pid); if (p) p.pts += g; });
   const r = { id: c.id, placed, real: c.v, cnt, votes: Object.assign({}, V), pts };
   S.tier.done.push(r); S.tier.last = r;
-  S.phase = "tshow"; S.phaseT = t; S.dl = t + 9000; S.players.forEach(p => p.ready = false);
+  setPhase(S, "tshow", t, 9);
 }
 function tierNext(S, t) {
   S.tier.cur++; S.tier.votes = {};
-  if (S.tier.cur >= S.tier.queue.length) { S.phase = "tboard"; S.phaseT = t; S.dl = 0; S.players.forEach(p => p.ready = false); return; }
-  S.phase = "tvote"; S.phaseT = t; S.dl = S.settings.tVote ? t + S.settings.tVote * 1000 : 0; S.players.forEach(p => p.ready = false);
+  if (S.tier.cur >= S.tier.queue.length) return setPhase(S, "tboard", t, 0);
+  setPhase(S, "tvote", t, tmr(S, "tVote"));
 }
 
 function endRound(S, t) {
-  const coopDead = S.settings.mode === "escala" && S.settings.play === "coop" && S.coop.lives <= 0;
-  if (coopDead || S.round >= S.settings.rounds) { S.phase = "final"; S.phaseT = t; S.dl = 0; S.won = S.settings.mode === "escala" && S.settings.play === "coop" ? !coopDead : null; S.players.forEach(p => p.ready = false); return; }
+  const coopDead = isCoop(S) && S.coop.lives <= 0;
+  if (coopDead || S.round >= S.settings.rounds) { setPhase(S, "final", t, 0); S.flash = false; S.won = isCoop(S) ? !coopDead : null; return; }
   startRound(S, t);
 }
 function allReady(S) { return S.players.every(p => p.ready || !isOn(S, p.pid)); }
 function advance(S, t) {
   switch (S.phase) {
     case "answer": return toOrder(S, t), true;
-    case "order": return toReveal(S, t), true;
+    case "order": case "tplace": return toReveal(S, t), true;
     case "reveal": if (!revDone(S)) return revStep(S, t, true); return endRound(S, t), true;
     case "tvote": return tierClose(S, t), true;
     case "tshow": return tierNext(S, t), true;
@@ -811,6 +833,7 @@ function advance(S, t) {
   }
   return false;
 }
+function chatLocked(S) { return !!S.flash && ["answer", "order", "tplace", "tvote"].includes(S.phase); }
 
 /* ---------- ações dos jogadores ---------- */
 function applyAction(S, a, pid, t) {
@@ -821,7 +844,7 @@ function applyAction(S, a, pid, t) {
     case "kick": if (!host || S.phase !== "lobby" || a.pid === pid) return false; S.players = S.players.filter(p => p.pid !== a.pid); return true;
     case "rename": if (!me) return false; me.name = cleanTxt(a.name, 16) || me.name; return true;
     case "avatar": if (!me) return false; me.av = cleanTxt(a.av, 4); return true;
-    case "chat": { const txt = cleanTxt(a.txt, 200); if (!txt) return false; S.chat.push({ n: me ? me.name : "Espectador", c: me ? me.color : "#8d9bb4", txt }); if (S.chat.length > 60) S.chat.splice(0, S.chat.length - 60); return true; }
+    case "chat": { if (chatLocked(S)) return false; const txt = cleanTxt(a.txt, 200); if (!txt) return false; S.chat.push({ n: me ? me.name : "Espectador", c: me ? me.color : "#8d9bb4", txt }); if (S.chat.length > 60) S.chat.splice(0, S.chat.length - 60); return true; }
     case "set": {
       if (!host || S.phase !== "lobby") return false;
       const k = a.k, v = a.v;
@@ -830,38 +853,46 @@ function applyAction(S, a, pid, t) {
       else if (k === "rounds") st.rounds = clamp(+v || 5, 1, 30);
       else if (k === "cards") st.cards = v === "up" ? "up" : clamp(+v || 1, 1, 3);
       else if (k === "lives") st.lives = clamp(+v || 3, 1, 10);
+      else if (k === "flash") st.flash = +v ? 1 : 0;
       else if (["tAns", "tOrd", "tVote"].includes(k)) st[k] = clamp(+v || 0, 0, 900);
-      else if (k === "cat") { const all = CATS.map(c => c.id); let cur = st.cats.length ? st.cats.slice() : all.slice(); cur = cur.includes(v) ? cur.filter(x => x !== v) : cur.concat(v); st.cats = cur.length === all.length || !cur.length ? [] : cur; }
+      else if (k === "cat") { const all = CATS.map(c => c.id).concat(S.turma && S.turma.list.length ? ["turma"] : []); let cur = st.cats.length ? st.cats.slice() : all.slice(); cur = cur.includes(v) ? cur.filter(x => x !== v) : cur.concat(v); st.cats = cur.length === all.length || !cur.length ? [] : cur; }
       else if (k === "allcats") st.cats = [];
-      else if (k === "onlycat" && CATS.some(c => c.id === v)) st.cats = [v];
       else return false;
       return true;
     }
+    // temas da turma: o servidor busca/grava o banco e chama estas ações
+    case "turmaSet": if (!host) return false; S.turma = a.name ? { name: cleanTxt(a.name, 24), list: (a.list || []).slice(0, 300) } : null; if (!S.turma) S.settings.cats = S.settings.cats.filter(c => c !== "turma"); return true;
+    case "turmaList": if (!S.turma || a.name !== S.turma.name) return false; S.turma.list = (a.list || []).slice(0, 300); return true;
     case "start": {
       if (!host || S.phase !== "lobby" || S.players.length < 2) return false;
-      S.round = 0; S.players.forEach(p => p.pts = 0); S.coop = { lives: st.lives, perfect: 0, hist: [] }; S.won = null;
-      addLog(S, st.mode === "tier" ? "Começou a Tier List!" : st.play === "coop" ? "Começou a Escala cooperativa!" : "Começou a Escala individual!", "round");
+      S.round = 0; S.players.forEach(p => p.pts = 0); S.coop = { lives: st.lives, perfect: 0, hist: [] }; S.won = null; S.lastFlash = false;
+      addLog(S, `Começou: ${st.mode === "tier" ? "Tier List" : "Escala"} ${isCoop(S) ? "cooperativa" : "individual"}!`, "round");
       startRound(S, t); return true;
     }
     case "ans": {
       if (S.phase !== "answer") return false; const c = card(S, a.id); if (!c || c.pid !== pid) return false;
       c.ans = cleanTxt(a.txt, 60); if (allAnswered(S) && S.cards.every(x => x.ans)) toOrder(S, t); return true;
     }
-    case "reroll": { if (!host || S.phase !== "answer") return false; S.theme = drawTheme(S); S.cards.forEach(c => c.ans = ""); S.dl = st.tAns ? t + st.tAns * 1000 : 0; addLog(S, `Tema trocado: ${S.theme.t}`); return true; }
+    case "reroll": { if (!host || S.phase !== "answer") return false; S.theme = drawTheme(S); S.cards.forEach(c => c.ans = ""); S.dl = tmr(S, "tAns") ? t + tmr(S, "tAns") * 1000 : 0; addLog(S, `Tema trocado: ${S.theme.t}`); return true; }
     case "custom": {
       if (!host || S.phase !== "answer") return false; const tt = cleanTxt(a.title, 70); if (!tt) return false;
       S.theme = { t: tt, lo: cleanTxt(a.lo, 30) || "pior", hi: cleanTxt(a.hi, 30) || "melhor", cat: "custom", key: "custom" };
-      S.cards.forEach(c => c.ans = ""); S.dl = st.tAns ? t + st.tAns * 1000 : 0; addLog(S, `Tema do anfitrião: ${tt}`); return true;
+      S.cards.forEach(c => c.ans = ""); S.dl = tmr(S, "tAns") ? t + tmr(S, "tAns") * 1000 : 0; addLog(S, `Tema do anfitrião: ${tt}`); return true;
     }
-    case "move": { // escala cooperativa: qualquer um mexe na ordem do grupo
-      if (S.phase !== "order" || st.play !== "coop" || !me) return false;
+    case "move": {
+      if (S.phase !== "order" || !isCoop(S) || !me) return false;
       const i = S.order.indexOf(a.id); if (i < 0) return false; const to = clamp(+a.to, 0, S.order.length - 1);
       S.order.splice(i, 1); S.order.splice(to, 0, a.id); S.players.forEach(p => p.ready = false); S.lastMove = { pid, id: a.id, t }; return true;
     }
     case "myorder": {
-      if (S.phase !== "order" || st.play !== "solo" || !me) return false;
+      if (S.phase !== "order" || isCoop(S) || !me) return false;
       const cur = S.priv[pid] || [], L = Array.isArray(a.list) ? a.list.map(String) : [];
       if (L.length !== cur.length || !cur.every(id => L.includes(id))) return false; S.priv[pid] = L; return true;
+    }
+    case "tplace": { // tier list cooperativa: ninguém mexe na própria carta
+      if (S.phase !== "tplace" || !me) return false; const c = card(S, a.id); if (!c || c.pid === pid) return false;
+      const v = a.tier == null || +a.tier < 0 ? null : +a.tier; if (v != null && !(v >= 0 && v <= 5)) return false;
+      S.place[c.id] = v; S.players.forEach(p => p.ready = false); S.lastMove = { pid, id: c.id, t }; return true;
     }
     case "vote": {
       if (S.phase !== "tvote" || !me) return false; const c = curCard(S); if (!c || c.pid === pid) return false;
@@ -870,16 +901,17 @@ function applyAction(S, a, pid, t) {
     case "revnext": if (!host || S.phase !== "reveal") return false; return revStep(S, t, false);
     case "revall": if (!host || S.phase !== "reveal") return false; return revStep(S, t, true);
     case "ready": {
+      if (!me || !["order", "tplace", "reveal", "tshow", "tboard"].includes(S.phase)) return false;
       if (S.phase === "reveal" && !revDone(S)) return false;
-      if (!me || !["order", "reveal", "tshow", "tboard"].includes(S.phase)) return false;
+      if (S.phase === "tplace" && a.v !== false && !me.ready && Object.values(S.place).some(v => v == null)) return false;
       me.ready = a.v == null ? !me.ready : !!a.v; if (allReady(S)) advance(S, t); return true;
     }
     case "next": if (!host) return false; return advance(S, t);
     case "again": {
       if (!host || S.phase !== "final") return false;
-      S.phase = "lobby"; S.round = 0; S.cards = []; S.theme = null; S.res = null; S.tier = null; S.players.forEach(p => { p.pts = 0; p.ready = false; }); S.uid = S.code + ":" + t; return true;
+      S.phase = "lobby"; S.round = 0; S.cards = []; S.theme = null; S.res = null; S.tier = null; S.place = null; S.flash = false; S.players.forEach(p => { p.pts = 0; p.ready = false; }); S.uid = S.code + ":" + t; return true;
     }
-    case "end": if (!host || S.phase === "lobby" || S.phase === "final") return false; S.phase = "final"; S.dl = 0; S.won = st.mode === "escala" && st.play === "coop" ? S.coop.lives > 0 : null; return true;
+    case "end": if (!host || S.phase === "lobby" || S.phase === "final") return false; setPhase(S, "final", t, 0); S.flash = false; S.won = isCoop(S) ? S.coop.lives > 0 : null; return true;
   }
   return false;
 }
@@ -897,16 +929,15 @@ function gameTick(S, t) {
 function view(S, pid) {
   const V = JSON.parse(JSON.stringify(S));
   delete V.used; delete V.seqs; V.seq = (S.seqs || {})[pid] || 0;
-  const open = ["final", "tboard"].includes(S.phase);
+  const open = ["final", "tboard"].includes(S.phase) || revDone(S);
   const doneT = new Set(S.tier ? S.tier.done.map(d => d.id) : []);
-  let shown = new Set();
-  if (S.phase === "reveal") shown = new Set(revList(S).slice(0, S.revN));
-  V.cards.forEach(c => { if (c.pid !== pid && !open && !doneT.has(c.id) && !shown.has(c.id) && !(S.phase === "reveal" && revDone(S))) c.v = null; });
+  const shown = S.phase === "reveal" ? new Set(revList(S).slice(0, S.revN)) : new Set();
+  V.cards.forEach(c => { if (c.pid !== pid && !open && !doneT.has(c.id) && !shown.has(c.id)) c.v = null; });
   if (S.phase === "answer") V.cards.forEach(c => { if (c.pid !== pid) { c.done = !!c.ans; c.ans = ""; } });
-  if (S.phase === "order" && S.settings.play === "solo") { V.priv = {}; V.priv[pid] = S.priv[pid]; V.privDone = Object.keys(S.priv).length; }
+  if (S.phase === "order" && !isCoop(S)) { V.priv = {}; V.priv[pid] = S.priv[pid]; V.privDone = Object.keys(S.priv).length; }
   if (S.phase === "reveal" && !revDone(S) && V.res) {
     const r = V.res, n = r.order.length; r.n = n;
-    if (S.settings.play === "coop") { r.wrong = r.wrong.filter(id => shown.has(id)); r.lost = r.perfect = r.lives = null; V.coop.lives = S.coopShow; V.coop.hist = V.coop.hist.slice(0, -1); if (S.res.perfect) V.coop.perfect--; }
+    if (isCoop(S)) { r.wrong = r.wrong.filter(id => shown.has(id)); Object.keys(r.cost).forEach(id => { if (!shown.has(id)) delete r.cost[id]; }); r.lost = r.perfect = r.lives = r.bonus = null; V.coop.lives = S.coopShow; V.coop.hist = V.coop.hist.slice(0, -1); if (S.res.perfect) V.coop.perfect--; }
     else { r.truth = r.order = r.order.slice(0, S.revN); r.gain = r.exact = null; r.priv = { [pid]: S.res.priv[pid] }; }
   }
   if (V.tier && S.phase === "tvote") { V.tier.voted = Object.keys(S.tier.votes); V.tier.votes = S.tier.votes[pid] != null ? { [pid]: S.tier.votes[pid] } : {}; }
@@ -930,6 +961,11 @@ export class Room {
     state.blockConcurrencyWhile(async () => { try { const j = await state.storage.get("S"); if (j) this.S = JSON.parse(j); } catch (e) { } });
   }
   async fetch(req) {
+    const url = new URL(req.url);
+    if (url.pathname === "/turma") { // banco de temas da turma (um objeto por nome de turma)
+      if (req.method === "POST") { const list = await req.json(); await this.state.storage.put("list", Array.isArray(list) ? list.slice(0, 300) : []); return new Response("ok"); }
+      return new Response(JSON.stringify((await this.state.storage.get("list")) || []), { headers: { "content-type": "application/json" } });
+    }
     if (req.headers.get("Upgrade") !== "websocket") return new Response("Sintonia: sala " + (this.S ? this.S.code : "vazia"), { headers: { "content-type": "text/plain; charset=utf-8" } });
     const pair = new WebSocketPair(), [client, ws] = Object.values(pair);
     ws.accept(); ws.pid = null; this.socks.add(ws);
@@ -969,12 +1005,22 @@ export class Room {
   welcome(ws) { ws.ok = true; this.sendTo(ws, Date.now()); }
   sendTo(ws, t) { this.S.now = t; this.send(ws, { t: "S", S: view(this.S, ws.pid) }); }
   sendAll(t) { this.dirty = false; this.lastS = t; this.socks.forEach(ws => { if (ws.ok) this.sendTo(ws, t); }); }
+  turmaStub(name) { return this.env.ROOMS.get(this.env.ROOMS.idFromName("turma:" + String(name).trim().toLowerCase())); }
+  async turmaLoad(pid, name) {
+    let list = []; try { list = await (await this.turmaStub(name).fetch(new Request("https://x/turma"))).json(); } catch (e) { }
+    if (applyAction(this.S, { t: "turmaSet", name, list }, pid, Date.now())) this.commit();
+  }
+  turmaSave() { const T = this.S.turma; if (!T) return; this.turmaStub(T.name).fetch(new Request("https://x/turma", { method: "POST", body: JSON.stringify(T.list) })).catch(() => { }); }
   intents(pid, q) {
     const S = this.S; S.seqs = S.seqs || {}; let changed = false;
     q.slice().sort((x, y) => x.s - y.s).forEach(it => {
       if (!it || typeof it.s !== "number" || it.s <= (S.seqs[pid] || 0)) return;
       S.seqs[pid] = it.s;
-      let ok = false; try { ok = applyAction(S, Object.assign({}, it.a || {}), pid, Date.now()); } catch (e) { ok = false; }
+      const a = Object.assign({}, it.a || {});
+      if (a.t === "turma") { if (pid !== S.hostPid) return; const name = String(a.name || "").trim().slice(0, 24); if (!name) { applyAction(S, { t: "turmaSet", name: "" }, pid, Date.now()); changed = true; return; } this.turmaLoad(pid, name); return; }
+      if (a.t === "turmaDel") { if (pid !== S.hostPid || !S.turma) return; S.turma.list = S.turma.list.filter(x => x.t !== a.title); this.turmaSave(); changed = true; return; }
+      let ok = false; try { ok = applyAction(S, a, pid, Date.now()); } catch (e) { ok = false; }
+      if (ok && a.t === "custom" && S.turma && !S.turma.list.some(x => x.t.toLowerCase() === S.theme.t.toLowerCase())) { S.turma.list.push({ t: S.theme.t, lo: S.theme.lo, hi: S.theme.hi }); this.turmaSave(); }
       if (ok) changed = true;
     });
     this.commit(); if (!changed) this.saveDirty = true;

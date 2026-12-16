@@ -7,7 +7,7 @@ const TIER = ["S", "A", "B", "C", "D", "F"];
 const TCOL = ["#ff3b6b", "#ff8a3d", "#ffd23f", "#7ee36b", "#3fc6ff", "#9a7bff"];
 const AVS = ["😎", "🦊", "🐸", "🐼", "🦁", "🐙", "👽", "🤖", "🐯", "🦄", "🐧", "🔥", "⚡", "🎯", "👑", "🍕"];
 let S = null;
-const UI = { mute: !!store("sin_mute"), name: store("sin_name") || "", err: "", draft: {}, sel: null, invite: "", rules: false, custom: false, leaveAsk: false };
+const UI = { streamer: !!store("sin_streamer"), mute: !!store("sin_mute"), name: store("sin_name") || "", err: "", draft: {}, sel: null, invite: "", rules: false, custom: false, leaveAsk: false };
 const NET = { ws: null, code: null, seq: Date.now(), queue: [], tries: 0, hb: null, off: 0, joined: false };
 
 /* ---------- utilidades ---------- */
@@ -18,9 +18,15 @@ function pl(pid) { return S.players.find(p => p.pid === pid) || { name: "?", col
 function cardBy(id) { return S.cards.find(c => c.id === id); }
 function toast(t) { const el = $("#toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("on"), 2600); }
 function isMobile() { return window.innerWidth < 760; }
-function coop() { return S.settings.mode === "escala" && S.settings.play === "coop"; }
+function coop() { return S.settings.play === "coop"; }
+function escCoop() { return !tierMode() && coop(); }
+function fmtL(x) { return String(Math.round(x * 2) / 2).replace(".", ","); }
+// modo streamer: esconde o código da sala e os seus segredos
+function hideMine() { return UI.streamer && !(UI.peek && Date.now() - UI.peek < 3000); }
+function codeTxt(c) { return UI.streamer ? "••••" : esc(c); }
+function myVal(c) { return c.pid === MYPID && hideMine() ? null : c.v; }
 function tierMode() { return S.settings.mode === "tier"; }
-function catOf(id) { return CATS.find(c => c.id === id); }
+function catOf(id) { if (id === "turma") return { id: "turma", ic: "👥", name: S && S.turma ? "Turma " + S.turma.name : "Temas da turma" }; return CATS.find(c => c.id === id); }
 function numCol(v) { const h = 205 - (v - 1) / 99 * 215; return `hsl(${(h + 360) % 360} 95% 58%)`; }
 function dlEl(d) { return d ? `<b class="clock num" data-dl="${d}">–</b>` : ""; }
 function plural(n, a, b) { return n === 1 ? a : b; }
@@ -51,6 +57,7 @@ function onSrv(m) {
     if (me() && (me().av || "") !== (store("sin_av") || "") && store("sin_av")) act({ t: "avatar", av: store("sin_av") });
     if (prev && prev.phase !== S.phase) { UI.sel = null; UI.custom = false; window.scrollTo(0, 0); if (S.phase === "answer") UI.draft = {}; }
     if (S.phase === "lobby") NET.joined = !!me() || NET.joined;
+    if (S.phase === "lobby" && isHost() && !S.turma && store("sin_turma") && UI.turmaTried !== S.code) { UI.turmaTried = S.code; act({ t: "turma", name: store("sin_turma") }); }
     rememberRoom(); render(); effects(prev);
   }
 }
@@ -74,7 +81,7 @@ const LOGO = `<svg viewBox="0 0 120 120" aria-hidden="true"><defs><linearGradien
 <path d="M30 96q7.5-8 15 0t15 0 15 0 15 0" fill="none" stroke="url(#lg1)" stroke-width="4" stroke-linecap="round"/></svg>`;
 function numCard(v, opt) { opt = opt || {}; const hid = v == null; return `<div class="ncard ${hid ? "hid" : ""} ${opt.cls || ""}" style="--k:${hid ? "#2c1c52" : numCol(v)}">${hid ? `<b>?</b>` : `<b class="num">${v}</b>`}<span class="gauge"><i style="width:${hid ? 0 : v}%"></i></span>${opt.label ? `<small>${opt.label}</small>` : ""}</div>`; }
 function tierCard(v, opt) { opt = opt || {}; const hid = v == null; return `<div class="tcard ${hid ? "hid" : ""} ${opt.cls || ""}" style="--k:${hid ? "#2c1c52" : TCOL[v]}"><b>${hid ? "?" : TIER[v]}</b>${opt.label ? `<small>${opt.label}</small>` : ""}</div>`; }
-function secretCard(c, opt) { return tierMode() ? tierCard(c.v, opt) : numCard(c.v, opt); }
+function secretCard(c, opt) { const v = myVal(c); return tierMode() ? tierCard(v, opt) : numCard(v, opt); }
 function tierChip(v) { return `<span class="tchip" style="--k:${TCOL[v]}">${TIER[v]}</span>`; }
 function scaleBar(th) {
   const lo = tierMode() ? "F" : "1", hi = tierMode() ? "S" : "100";
@@ -82,11 +89,11 @@ function scaleBar(th) {
 }
 function themeBanner(extra) {
   const th = S.theme; if (!th) return ""; const c = catOf(th.cat);
-  return `<section class="theme">${eqBars()}<div class="tk"><span>${c ? c.ic + " " + esc(c.name) : "✍️ Tema do anfitrião"}</span><span class="pill">Rodada ${S.round}/${S.settings.rounds}</span>${coop() ? livesHTML() : ""}${S.phase === "reveal" ? "" : dlEl(S.dl)}</div>
+  return `<section class="theme ${S.flash ? "isflash" : ""}">${eqBars()}<div class="tk"><span>${c ? c.ic + " " + esc(c.name) : "✍️ Tema do anfitrião"}</span><span class="pill">Rodada ${S.round}/${S.settings.rounds}</span>${S.flash ? `<span class="pill flashp">⚡ Relâmpago</span>` : ""}${coop() ? livesHTML() : ""}${S.phase === "reveal" ? "" : dlEl(S.dl)}</div>
     <h1>${esc(th.t)}</h1>${scaleBar(th)}${extra || ""}</section>`;
 }
 function eqBars() { if (!eqBars.h) eqBars.h = Array.from({ length: 48 }, (_, i) => `<i style="--h:${20 + Math.round(Math.abs(Math.sin(i * 1.7)) * 70)}%;--d:${(i * 137 % 100) / 50}s"></i>`).join(""); return `<div class="eq" aria-hidden="true">${eqBars.h}</div>`; }
-function livesHTML() { const n = Math.max(0, S.coop ? S.coop.lives : 0); return `<span class="lives ${UI.hurtT && Date.now() - UI.hurtT < 900 ? "hurt" : ""}" title="Vidas do grupo">${"<i>❤️</i>".repeat(Math.min(n, 10))}${n === 0 ? "💀" : ""}<b class="num">${n}</b></span>`; }
+function livesHTML() { const n = Math.max(0, S.coop ? S.coop.lives : 0), f = Math.floor(n), half = n - f >= 0.5; return `<span class="lives ${UI.hurtT && Date.now() - UI.hurtT < 900 ? "hurt" : ""}" title="Vidas do grupo">${"<i>❤️</i>".repeat(Math.min(f, 10))}${half ? `<i class="half">❤️</i>` : ""}${n <= 0 ? "💀" : ""}<b class="num">${fmtL(n)}</b></span>`; }
 function banner(kick, title, text, extra) { return `<section class="banner"><div><span class="kick">${kick}</span><h2>${title}</h2>${text ? `<p>${text}</p>` : ""}</div>${extra ? `<div class="row bx">${extra}</div>` : ""}</section>`; }
 function seg(key, cur, opts, dis) { return `<div class="seg">${opts.map(([v, t]) => `<button data-a="set" data-k="${key}" data-v="${v}" class="${String(cur) === String(v) ? "on" : ""}" ${dis ? "disabled" : ""}>${t}</button>`).join("")}</div>`; }
 function readyBtn(label, wait) {
@@ -100,7 +107,7 @@ const VIN_MS = 2600;
 function vinOn() { return !!S && S.phase === "answer" && UI.vinSeen !== S.round && now() - S.phaseT < VIN_MS; }
 function vinheta() {
   if (!vinOn()) return ""; const c = catOf(S.theme.cat), d = animDelay(S.phaseT);
-  return `<div class="vin" data-a="vin" style="${d}"><div class="vinbox" style="${d}"><span class="kick">Rodada ${S.round} de ${S.settings.rounds}</span><div class="vincat">${c ? c.ic + " " + esc(c.name) : "✍️ Tema do anfitrião"}</div><h1>${esc(S.theme.t)}</h1>${scaleBar(S.theme)}</div></div>`;
+  return `<div class="vin ${S.flash ? "isflash" : ""}" data-a="vin" style="${d}"><div class="vinbox" style="${d}">${S.flash ? `<div class="flashbig">⚡ Rodada relâmpago ⚡</div><span class="kick">Tempo curto, sem chat${coop() ? " · perfeita vale +2 vidas" : " · pontos em dobro"}</span>` : `<span class="kick">Rodada ${S.round} de ${S.settings.rounds}</span>`}<div class="vincat">${c ? c.ic + " " + esc(c.name) : "✍️ Tema do anfitrião"}</div><h1>${esc(S.theme.t)}</h1>${scaleBar(S.theme)}</div></div>`;
 }
 function tone(f, d, type, vol, when) { try { if (UI.mute) return; const A = UI.ac || (UI.ac = new (window.AudioContext || window.webkitAudioContext)()); const o = A.createOscillator(), g = A.createGain(), t = A.currentTime + (when || 0); o.type = type || "sine"; o.frequency.setValueAtTime(f, t); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol || 0.15, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(g); g.connect(A.destination); o.start(t); o.stop(t + d + 0.05); } catch (e) { } }
 const SFX = {
@@ -119,8 +126,8 @@ function effects(prev) {
   if (!S) return;
   if (S.phase === "answer" && (!prev || prev.phase !== "answer" || prev.round !== S.round)) SFX.round();
   if (S.phase === "reveal" && prev && prev.phase === "reveal" && (S.revN || 0) > (prev.revN || 0)) {
-    const r = S.res, list = r.order.slice(prev.revN || 0, S.revN), anyBad = coop() && list.some(id => r.wrong.includes(id));
-    const c = cardBy(list[list.length - 1]); SFX.flip(c && c.v);
+    const r = S.res, list = r.order.slice(prev.revN || 0, S.revN), anyBad = coop() && list.some(id => (r.cost || {})[id] > 0);
+    const c = cardBy(list[list.length - 1]); SFX.flip(c && (tierMode() ? 90 - c.v * 12 : c.v));
     if (anyBad) { setTimeout(SFX.bad, 350); UI.hurtT = Date.now() + 350; }
     if (S.revN >= (r.n || r.order.length) && r.order.length === (r.n || r.order.length)) { if (coop() && r.perfect) { setTimeout(() => { SFX.win(); confetti(); }, 500); } }
   }
@@ -129,7 +136,7 @@ function effects(prev) {
 }
 
 /* ---------- moldura ---------- */
-const PH = { lobby: "Sala de espera", answer: "Respostas", order: "Montando a ordem", reveal: "Revelação", tvote: "Votação", tshow: "Resultado", tboard: "Tier list", final: "Fim de jogo" };
+const PH = { lobby: "Sala de espera", answer: "Respostas", order: "Montando a ordem", tplace: "Montando a tier list", reveal: "Revelação", tvote: "Votação", tshow: "Resultado", tboard: "Tier list", final: "Fim de jogo" };
 function render() {
   const ae = document.activeElement, keep = ae && ae.id ? { id: ae.id, s: ae.selectionStart } : null;
   const key = S ? S.phase + S.round + (S.tier ? S.tier.cur : "") : "home"; const sy = key === render.key ? window.scrollY : 0; render.key = key;
@@ -142,25 +149,25 @@ function render() {
 }
 function topBar() {
   const mob = isMobile();
-  const code = S ? `<span class="chip">${mob ? "" : "Sala "}<b>${esc(S.code)}</b><button class="btn sm ghost" data-a="copy" style="min-height:26px;padding:2px 8px">🔗${mob ? "" : " Link"}</button></span>` : "";
+  const code = S ? `<span class="chip">${mob ? "" : "Sala "}<b>${codeTxt(S.code)}</b><button class="btn sm ghost" data-a="copy" style="min-height:26px;padding:2px 8px">🔗${mob ? "" : " Link"}</button></span>` : "";
   return `<header class="top"><div class="wrap"><div class="brand" data-a="home">${LOGO}${S && mob ? "" : `<span>Sin<b>tonia</b></span>`}</div>${code}
     ${S && S.phase !== "lobby" && !mob ? `<span class="chip ph">${PH[S.phase] || ""}</span>` : ""}<span class="spacer"></span>
-    <button class="btn sm ghost" data-a="mute" title="Som">${UI.mute ? "🔇" : "🔊"}</button><button class="btn sm ghost" data-a="rules">${mob ? "?" : "Como funciona"}</button>
+    <button class="btn sm ${UI.streamer ? "red" : "ghost"}" data-a="streamer" title="Modo streamer: esconde o código da sala e as suas cartas">🎥${UI.streamer && !mob ? " AO VIVO" : ""}</button><button class="btn sm ghost" data-a="mute" title="Som">${UI.mute ? "🔇" : "🔊"}</button><button class="btn sm ghost" data-a="rules">${mob ? "?" : "Como funciona"}</button>
     ${S ? `<button class="btn sm ${UI.leaveAsk ? "red" : "ghost"}" data-a="leave">${UI.leaveAsk ? "Sair mesmo?" : "Sair"}</button>` : ""}</div></header>`;
 }
 function room() {
-  const v = { lobby: lobbyView, answer: answerView, order: orderView, reveal: revealView, tvote: tvoteView, tshow: tshowView, tboard: tboardView, final: finalView }[S.phase];
+  const v = { lobby: lobbyView, answer: answerView, order: orderView, tplace: tplaceView, reveal: () => tierMode() ? tRevealView() : revealView(), tvote: tvoteView, tshow: tshowView, tboard: tboardView, final: finalView }[S.phase];
   const spect = !me() ? `<div class="flash" style="margin-top:14px">👀 ${S.phase === "lobby" ? (S.players.length >= 16 ? "Sala cheia (16 jogadores). Você está assistindo." : "Entrando na sala...") : "A partida já começou: você está assistindo. Na próxima partida você entra."}</div>` : "";
   if (S.phase === "lobby") return spect + lobbyView();
   return spect + `<div class="side"><div class="col">${v ? v() : ""}</div><aside class="col">${sidePanel()}</aside></div>`;
 }
 function sidePanel() {
   const rk = S.players.slice().sort((a, b) => b.pts - a.pts);
-  const score = coop() ? `<div class="card col"><h3>Grupo</h3><div class="row">${livesHTML()}<span class="muted small">${S.coop.perfect} ${plural(S.coop.perfect, "rodada perfeita", "rodadas perfeitas")}</span></div>${S.coop.hist.length ? `<div class="hist">${S.coop.hist.map(h => `<div><span class="muted">R${h.round}</span> <span class="el">${esc(h.theme)}</span> <b class="${h.lost ? "bad" : "ok"}">${h.lost ? "−" + h.lost : "✓"}</b></div>`).join("")}</div>` : ""}<div class="row wrapchips">${S.players.map(p => `<span class="${online(p.pid) ? "" : "off"}">${tag(p.pid)}</span>`).join("")}</div></div>`
+  const score = coop() ? `<div class="card col"><h3>Grupo</h3><div class="row">${livesHTML()}<span class="muted small">${S.coop.perfect} ${plural(S.coop.perfect, "rodada perfeita", "rodadas perfeitas")}</span></div>${S.coop.hist.length ? `<div class="hist">${S.coop.hist.map(h => `<div><span class="muted">R${h.round}</span> <span class="el">${esc(h.theme)}</span> <b class="${h.lost ? "bad" : "ok"}">${h.flash ? "⚡" : ""}${h.lost ? "−" + fmtL(h.lost) : "✓"}</b></div>`).join("")}</div>` : ""}<div class="row wrapchips">${S.players.map(p => `<span class="${online(p.pid) ? "" : "off"}">${tag(p.pid)}</span>`).join("")}</div></div>`
     : `<div class="card col"><h3>Placar</h3><div class="board">${rk.map((p, i) => `<div class="${p.pid === MYPID ? "mine" : ""} ${online(p.pid) ? "" : "off"}"><span class="pos num">${i + 1}</span>${tag(p.pid)}<span class="spacer"></span><b class="num">${p.pts}</b></div>`).join("")}</div></div>`;
   return score + chatBox();
 }
-function chatBox() { return `<div class="card chat col"><h3>Resenha</h3><div class="msgs">${(S.chat || []).map(c => `<div><b style="color:${c.c}">${esc(c.n)}:</b> ${esc(c.txt)}</div>`).join("") || `<span class="muted small">Ninguém falou nada ainda.</span>`}</div><div class="row"><input type="text" id="chatin" maxlength="200" placeholder="Mensagem" style="flex:1" autocomplete="off"><button class="btn sm" data-a="chat">Enviar</button></div></div>`; }
+function chatBox() { if (S.flash && ["answer", "order", "tplace", "tvote"].includes(S.phase)) return `<div class="card chat col"><h3>Resenha</h3><div class="flash small">⚡ Rodada relâmpago: chat fechado até a revelação.</div></div>`; return `<div class="card chat col"><h3>Resenha</h3><div class="msgs">${(S.chat || []).map(c => `<div><b style="color:${c.c}">${esc(c.n)}:</b> ${esc(c.txt)}</div>`).join("") || `<span class="muted small">Ninguém falou nada ainda.</span>`}</div><div class="row"><input type="text" id="chatin" maxlength="200" placeholder="Mensagem" style="flex:1" autocomplete="off"><button class="btn sm" data-a="chat">Enviar</button></div></div>`; }
 
 /* ---------- início ---------- */
 function homeView() {
@@ -181,15 +188,15 @@ function homeView() {
       <ol class="steps2"><li>Cada um recebe um número secreto de <b>1 a 100</b>. Ninguém repete.</li><li>Sai um tema e cada um responde algo que combine com o seu número.</li><li>O grupo conversa e monta a lista: <b>maior no topo, menor na base</b>.</li><li>Os números são revelados um por um, de baixo pra cima.</li></ol>
       <div class="row"><span class="pill">🤝 Cooperativo: o grupo tem vidas</span><span class="pill">🏆 Individual: cada um monta a sua ordem</span></div></div>
     <div class="card col mode m-tier"><div class="row"><div class="mini-cards">${tierCard(0)}${tierCard(3)}</div><div><span class="kick">Modo 2</span><h3>Tier List</h3><span class="muted small">Do S ao F, com votação</span></div></div>
-      <ol class="steps2"><li>Cada um recebe um tier secreto: <b>S, A, B, C, D ou F</b>. Pode repetir.</li><li>Sai um tema e cada um responde algo daquele nível.</li><li>As cartas são julgadas uma por vez: todos votam no tier, menos o dono.</li><li>A carta vai para o tier mais votado e o tier real é revelado.</li></ol>
-      <div class="row"><span class="pill">🎯 Acertou o tier: +2</span><span class="pill">🗣️ Sua carta no tier certo: +3</span></div></div></div>
+      <ol class="steps2"><li>Cada um recebe um tier secreto: <b>S, A, B, C, D ou F</b>. Pode repetir.</li><li>Sai um tema e cada um responde algo daquele nível.</li><li>O grupo monta a tier list junto (cooperativo) ou vota carta por carta (individual). Ninguém julga a própria carta.</li><li>Os tiers reais são revelados um por um.</li></ol>
+      <div class="row"><span class="pill">🤝 Cooperativo: o grupo monta a tier list junto</span><span class="pill">🏆 Individual: votação com pontos</span></div></div></div>
   ${UI.invite ? `<div class="flash invite" style="margin-top:18px">🎟️ Você foi convidado para a sala <b>${esc(UI.invite)}</b>. Coloque seu nome e clique em <b>Entrar</b>.</div>` : ""}
   <div class="card col play on" id="jogar" style="margin-top:22px">
     <div class="row"><span class="pi">🌐</span><div><h3>Jogar online</h3><span class="muted small">Crie uma sala e mande o link para os amigos. Cada um joga no próprio celular.</span></div></div>
     <div class="grid2"><label class="f" for="nm">Seu nome<input type="text" id="nm" maxlength="16" value="${esc(UI.name)}" placeholder="Ex.: Igão" autocomplete="off"></label>
     <div class="f">Seu ícone<div class="avs">${AVS.map(a => `<button class="${(store("sin_av") || "") === a ? "on" : ""}" data-a="av" data-k="${a}">${a}</button>`).join("")}</div></div></div>
     ${window.CG_SERVER ? `<div class="row"><button class="btn gold big" data-a="create">Criar sala</button><span class="muted small">ou</span><input type="text" id="code" maxlength="4" placeholder="Código" value="${esc(UI.invite)}" style="max-width:130px;text-transform:uppercase" autocomplete="off"><button class="btn big" data-a="join">Entrar</button></div>
-    ${rooms().length ? `<div class="row"><span class="small muted">Voltar para:</span>${rooms().slice(0, 3).map(r => `<button class="btn sm" data-a="rejoin" data-k="${esc(r.code)}">Sala ${esc(r.code)}</button>`).join("")}</div>` : ""}`
+    ${rooms().length ? `<div class="row"><span class="small muted">Voltar para:</span>${rooms().slice(0, 3).map(r => `<button class="btn sm" data-a="rejoin" data-k="${esc(r.code)}">Sala ${codeTxt(r.code)}</button>`).join("")}</div>` : ""}`
     : `<div class="warn">O servidor das salas ainda não foi configurado nesta versão (arquivo <b>config.js</b>).</div>`}
     <div class="err">${esc(UI.err)}</div></div>
   <div class="sec"><h2>${total} temas em ${CATS.length} categorias</h2></div>
@@ -198,27 +205,35 @@ function homeView() {
 
 /* ---------- sala de espera ---------- */
 function lobbyView() {
-  const st = S.settings, h = isHost(), dis = !h, all = !st.cats.length;
-  const nThemes = CATS.filter(c => all || st.cats.includes(c.id)).reduce((n, c) => n + c.list.length, 0);
-  const modeTxt = st.mode === "tier" ? "Tier List" : st.play === "coop" ? "Escala cooperativa" : "Escala individual";
-  return banner("Sala de espera", `Sala ${esc(S.code)}`, "Manda o link pros amigos: quem abrir entra direto na sala.", `<button class="btn sm gold" data-a="copy">🔗 ${isMobile() ? "Enviar link" : "Copiar link da sala"}</button><span class="pill">${S.players.length}/16 jogadores</span><span class="pill">${modeTxt}</span>`) +
+  const st = S.settings, h = isHost(), dis = !h, all = !st.cats.length, T = S.turma;
+  const cats = CATS.concat(T && T.list.length ? [Object.assign(catOf("turma"), { list: T.list })] : []);
+  const nThemes = cats.filter(c => all || st.cats.includes(c.id)).reduce((n, c) => n + c.list.length, 0);
+  const modeTxt = (st.mode === "tier" ? "Tier List " : "Escala ") + (st.play === "coop" ? "cooperativa" : "individual");
+  const desc = st.mode === "escala"
+    ? (st.play === "coop" ? "Todos montam juntos uma única lista, o maior no topo. Cada carta com uma menor acima dela custa uma vida, e rodada perfeita devolve uma vida. Sobrevivam até a última rodada." : "Cada um monta em segredo a sua ordem das cartas dos outros. Posição exata: +2. Errou por uma: +1. Se a maioria acertar a posição da sua carta, você ganha +2 por responder bem.")
+    : (st.play === "coop" ? "Todos montam juntos uma única tier list, arrastando as cartas para os tiers. Ninguém mexe na própria carta. Tier certo: nada. Errou por um tier: −½ vida. Errou por mais: −1 vida. Rodada perfeita devolve uma vida." : "As cartas são votadas uma por vez (o dono não vota). Votou no tier real: +2 (vizinho: +1). Sua carta ficou no seu tier real: +3 (vizinho: +1). Empate: vale o tier mais perto da média dos votos.");
+  const tLabel = st.mode === "escala" ? "Tempo para ordenar" : st.play === "coop" ? "Tempo para montar a tier list" : null;
+  return banner("Sala de espera", `Sala ${codeTxt(S.code)}`, "Manda o link pros amigos: quem abrir entra direto na sala.", `<button class="btn sm gold" data-a="copy">🔗 ${isMobile() ? "Enviar link" : "Copiar link da sala"}</button><span class="pill">${S.players.length}/16 jogadores</span><span class="pill">${modeTxt}</span>`) +
   `<div class="side"><div class="col">
     <div class="card col"><div class="row"><h3>Modo de jogo</h3>${h ? "" : `<span class="muted small">(o anfitrião escolhe)</span>`}</div>
       <div class="grid2 modepick">
         <button class="mp ${st.mode === "escala" ? "on" : ""}" data-a="set" data-k="mode" data-v="escala" ${dis ? "disabled" : ""}><span class="mini-cards">${numCard(23)}${numCard(77)}</span><b>Escala</b><small>Números de 1 a 100, o maior no topo</small></button>
-        <button class="mp ${st.mode === "tier" ? "on" : ""}" data-a="set" data-k="mode" data-v="tier" ${dis ? "disabled" : ""}><span class="mini-cards">${tierCard(0)}${tierCard(4)}</span><b>Tier List</b><small>Tiers de S a F, com votação</small></button></div>
-      ${st.mode === "escala" ? `<label class="f">Como o grupo joga${seg("play", st.play, [["coop", "🤝 Cooperativo (vidas)"], ["solo", "🏆 Individual (pontos)"]], dis)}</label>
-        <p class="muted small" style="margin:0">${st.play === "coop" ? "Todos montam juntos uma única ordem. Cada carta com uma menor acima dela custa uma vida, e rodada perfeita dá uma vida de volta. Sobrevivam até a última rodada." : "Depois das respostas, cada um monta em segredo a sua ordem das cartas dos outros. Posição exata: +2. Errou por uma: +1. E se a maioria acertar a posição da sua carta, você ganha +2 por responder bem."}</p>` : `<p class="muted small" style="margin:0">Votou no tier real da carta: +2 (vizinho: +1). Sua carta ficou no seu tier real: +3 (vizinho: +1). Empate na votação: vale o tier mais perto da média dos votos.</p>`}
+        <button class="mp ${st.mode === "tier" ? "on" : ""}" data-a="set" data-k="mode" data-v="tier" ${dis ? "disabled" : ""}><span class="mini-cards">${tierCard(0)}${tierCard(4)}</span><b>Tier List</b><small>Tiers de S a F</small></button></div>
+      <label class="f">Como o grupo joga${seg("play", st.play, [["coop", "🤝 Cooperativo (vidas)"], ["solo", "🏆 Individual (pontos)"]], dis)}</label>
+      <p class="muted small" style="margin:0">${desc}</p>
       <div class="grid2">
         <label class="f">Rodadas${seg("rounds", st.rounds, [[3, "3"], [5, "5"], [8, "8"], [10, "10"]], dis)}</label>
         <label class="f">Cartas por jogador${seg("cards", st.cards, [[1, "1"], [2, "2"], ["up", "1 → 2"]], dis)}</label>
         ${coop() ? `<label class="f">Vidas do grupo${seg("lives", st.lives, [[2, "2"], [3, "3"], [5, "5"]], dis)}</label>` : ""}
         <label class="f">Tempo para responder${seg("tAns", st.tAns, [[60, "60s"], [90, "90s"], [150, "2min30"], [0, "Livre"]], dis)}</label>
-        ${st.mode === "escala" ? `<label class="f">Tempo para ordenar${seg("tOrd", st.tOrd, [[120, "2min"], [180, "3min"], [300, "5min"], [0, "Livre"]], dis)}</label>` : `<label class="f">Tempo de votação por carta${seg("tVote", st.tVote, [[30, "30s"], [45, "45s"], [90, "90s"], [0, "Livre"]], dis)}</label>`}
-      </div></div>
+        ${tLabel ? `<label class="f">${tLabel}${seg("tOrd", st.tOrd, [[120, "2min"], [180, "3min"], [300, "5min"], [0, "Livre"]], dis)}</label>` : `<label class="f">Tempo de votação por carta${seg("tVote", st.tVote, [[30, "30s"], [45, "45s"], [90, "90s"], [0, "Livre"]], dis)}</label>`}
+        <label class="f">⚡ Rodadas relâmpago${seg("flash", st.flash ? 1 : 0, [[1, "Sim"], [0, "Não"]], dis)}</label>
+      </div>
+      ${st.flash ? `<p class="muted small" style="margin:0">De vez em quando cai uma rodada surpresa: ${FLASH_TXT}, chat fechado e ${coop() ? "rodada perfeita vale +2 vidas" : "pontos em dobro"}.</p>` : ""}</div>
     <div class="card col"><div class="row"><h3>Categorias</h3><span class="pill">${nThemes} temas</span><span class="spacer"></span>${h && !all ? `<button class="btn sm" data-a="set" data-k="allcats" data-v="1">Marcar todas</button>` : ""}</div>
-      <div class="catpick">${CATS.map(c => `<button class="${all || st.cats.includes(c.id) ? "on" : ""}" data-a="set" data-k="cat" data-v="${c.id}" ${dis ? "disabled" : ""}><i>${c.ic}</i><span>${esc(c.name)}</span><em>${c.list.length}</em></button>`).join("")}</div>
+      <div class="catpick">${cats.map(c => `<button class="${all || st.cats.includes(c.id) ? "on" : ""} ${c.id === "turma" ? "turmacat" : ""}" data-a="set" data-k="cat" data-v="${c.id}" ${dis ? "disabled" : ""}><i>${c.ic}</i><span>${esc(c.name)}</span><em>${c.list.length}</em></button>`).join("")}</div>
       ${h ? `<span class="muted small">Toque para ligar e desligar. O anfitrião também pode trocar o tema ou escrever um tema próprio durante a partida.</span>` : ""}</div>
+    ${turmaBox()}
   </div><div class="col">
     <div class="card col"><div class="row"><h3>Jogadores</h3><span class="pill">${S.players.length}/16</span></div>
       <div class="people">${S.players.map(p => `<div class="${online(p.pid) ? "" : "off"}">${tag(p.pid, p.pid === S.hostPid ? " 👑" : "")}${p.pid === MYPID ? `<span class="pill you">você</span>` : ""}<span class="spacer"></span>${h && p.pid !== MYPID ? `<button class="btn sm ghost" data-a="kick" data-k="${p.pid}" title="Tirar da sala">✕</button>` : ""}</div>`).join("")}</div>
@@ -226,16 +241,24 @@ function lobbyView() {
       ${h ? `<button class="btn gold big" data-a="start" ${S.players.length < 2 ? "disabled" : ""}>${S.players.length < 2 ? "Precisa de pelo menos 2 jogadores" : "Começar partida"}</button>` : `<div class="flash small">Esperando o anfitrião começar a partida.</div>`}</div>
     ${chatBox()}</div></div>`;
 }
+const FLASH_TXT = "35 s para responder e para ordenar";
+function turmaBox() {
+  const T = S.turma, h = isHost();
+  return `<div class="card col turma"><div class="row"><h3>👥 Temas da turma</h3>${T ? `<span class="pill">${esc(T.name)} · ${T.list.length} ${plural(T.list.length, "tema", "temas")}</span>` : ""}</div>
+    <span class="muted small">Todo tema que o anfitrião escrever na partida fica guardado no banco da turma e entra no sorteio das próximas partidas. Usem sempre o mesmo nome de turma.</span>
+    ${h ? `<div class="row"><input type="text" id="turma" maxlength="24" placeholder="Nome da turma (ex.: resenha)" value="${esc(T ? T.name : store("sin_turma") || "")}" style="flex:1" autocomplete="off"><button class="btn sm ${T ? "" : "gold"}" data-a="turma">${T ? "Trocar" : "Usar turma"}</button></div>` : T ? "" : `<span class="small muted">O anfitrião ainda não escolheu uma turma.</span>`}
+    ${T && T.list.length ? `<div class="tlist">${T.list.map(x => `<span class="tt"><b>${esc(x.t)}</b><small>${esc(x.lo)} → ${esc(x.hi)}</small>${h ? `<button class="btn sm ghost" data-a="turmadel" data-k="${esc(x.t)}" title="Apagar do banco">✕</button>` : ""}</span>`).join("")}</div>` : T ? `<span class="small muted">Ainda não tem nenhum tema. Durante a partida, use ✍️ "Escrever um tema".</span>` : ""}</div>`;
+}
 
 /* ---------- respostas ---------- */
 function answerView() {
   const mine = S.cards.filter(c => c.pid === MYPID), h = isHost();
   const others = S.players.map(p => { const cs = S.cards.filter(c => c.pid === p.pid), done = cs.every(c => c.ans || c.done); return `<span class="stat ${done ? "done" : ""}">${tag(p.pid)}${done ? "✓" : "…"}</span>`; }).join("");
   const tools = h ? `<div class="row hosttools"><button class="btn sm" data-a="reroll">🎲 Sortear outro tema</button><button class="btn sm ${UI.custom ? "gold" : ""}" data-a="customopen">✍️ Escrever um tema</button><button class="btn sm ghost" data-a="next">Encerrar respostas</button></div>
-    ${UI.custom ? `<div class="custom grid3"><label class="f">Tema<input type="text" id="ct" maxlength="70" placeholder="Ex.: Lanches do McDonald's" autocomplete="off"></label><label class="f">Ponta baixa (${tierMode() ? "F" : "1"})<input type="text" id="clo" maxlength="30" placeholder="pior" autocomplete="off"></label><label class="f">Ponta alta (${tierMode() ? "S" : "100"})<input type="text" id="chi" maxlength="30" placeholder="melhor" autocomplete="off"></label><button class="btn gold" data-a="custom">Usar este tema</button></div>` : ""}` : "";
+    ${UI.custom ? `<div class="custom grid3"><label class="f">Tema<input type="text" id="ct" maxlength="70" placeholder="Ex.: Lanches do McDonald's" autocomplete="off"></label><label class="f">Ponta baixa (${tierMode() ? "F" : "1"})<input type="text" id="clo" maxlength="30" placeholder="pior" autocomplete="off"></label><label class="f">Ponta alta (${tierMode() ? "S" : "100"})<input type="text" id="chi" maxlength="30" placeholder="melhor" autocomplete="off"></label><button class="btn gold" data-a="custom">Usar este tema</button>${S.turma ? `<span class="muted small">Fica salvo nos temas da turma ${esc(S.turma.name)}.</span>` : ""}</div>` : ""}` : "";
   return themeBanner(tools) +
     (mine.length ? `<div class="sec"><h2>${mine.length > 1 ? "Suas cartas" : "Sua carta"}</h2><span class="muted small">Só você vê. Responda algo do tema que combine com ${tierMode() ? "o seu tier" : "o seu número"}.</span></div>
-    <div class="mycards">${mine.map((c, k) => `<div class="card myc"><div class="deal" style="${animDelay(S.phaseT + VIN_MS - 400)}">${secretCard(c, { label: tierMode() ? tierHint(c.v) : numHint(c.v) })}</div><div class="col" style="flex:1">
+    <div class="mycards">${mine.map((c, k) => `<div class="card myc"><div class="deal" style="${animDelay(S.phaseT + VIN_MS - 400)}">${secretCard(c, { label: hideMine() ? "escondido" : tierMode() ? tierHint(c.v) : numHint(c.v) })}${UI.streamer ? `<button class="btn sm ghost peek" data-a="peek">👁 Ver por 3 s</button>` : ""}</div><div class="col" style="flex:1">
       ${c.ans && UI.draft[c.id] == null ? `<div class="sent"><span class="muted small">Sua resposta</span><b>“${esc(c.ans)}”</b><button class="btn sm ghost" data-a="edit" data-k="${c.id}">Editar</button></div>`
         : `<label class="f" for="a_${c.id}">Sua resposta ${mine.length > 1 ? k + 1 : ""}<input type="text" id="a_${c.id}" data-draft="${c.id}" maxlength="60" value="${esc(UI.draft[c.id] != null ? UI.draft[c.id] : c.ans)}" placeholder="Ex.: ${esc(example())}" autocomplete="off" enterkeyhint="send"></label><button class="btn gold" data-a="ans" data-k="${c.id}">Enviar resposta</button>`}
       </div></div>`).join("")}</div>` : "") +
@@ -255,7 +278,7 @@ function orderView() {
     : `Monte <b>a sua</b> ordem das cartas dos outros, em segredo: o maior no topo, o menor na base. Pode conversar à vontade (e blefar).`;
   const rows = list.map((id, i) => ({ id, i })).reverse().map(({ id, i }) => orderRow(id, i, list.length)).join("");
   return themeBanner() + `<div class="tip"><span>💡</span><div>${intro} <span class="muted">Toque numa carta e depois no lugar para onde ela vai, ou use as setas.</span></div></div>
-    ${!co && mine.length ? `<div class="row ref"><span class="muted small">Sua referência:</span>${mine.map(c => `<span class="refc">${numCard(c.v, { cls: "xs" })}“${esc(c.ans)}”</span>`).join("")}</div>` : ""}
+    ${!co && mine.length ? `<div class="row ref"><span class="muted small">Sua referência:</span>${mine.map(c => `<span class="refc">${numCard(myVal(c), { cls: "xs" })}“${esc(c.ans)}”</span>`).join("")}</div>` : ""}
     ${ladderEnds(rows)}
     ${!co ? `<p class="muted small">${S.privDone || 0} jogadores montando. Cada ordem só aparece no fim.</p>` : ""}
     ${readyBtn(co ? "Confirmar a ordem do grupo" : "Minha ordem está pronta", co ? "Confirmado ✓ (se alguém mexer, desconfirma)" : undefined)}`;
@@ -263,7 +286,7 @@ function orderView() {
 function orderRow(id, i, n) {
   const c = cardBy(id), mineC = c.pid === MYPID, sel = UI.sel === id, lm = S.lastMove && S.lastMove.id === id && now() - S.lastMove.t < 2500;
   return `<div class="orow ${sel ? "sel" : ""} ${UI.sel && !sel ? "target" : ""} ${lm ? "moved" : ""} ${mineC ? "mine" : ""}" data-a="pick" data-k="${id}" data-i="${i}" style="--c:${pl(c.pid).color}">
-    <span class="pos num">${i + 1}º</span>${mineC ? numCard(c.v, { cls: "xs" }) : cardBack("xs")}
+    <span class="pos num">${i + 1}º</span>${mineC && !hideMine() ? numCard(c.v, { cls: "xs" }) : cardBack("xs")}
     <div class="otxt"><b>${esc(c.ans)}</b>${tag(c.pid)}</div>
     <div class="arrows"><button class="btn sm ghost" data-a="mv" data-k="${id}" data-d="1" ${i === n - 1 ? "disabled" : ""} aria-label="Subir">▲</button><button class="btn sm ghost" data-a="mv" data-k="${id}" data-d="-1" ${i === 0 ? "disabled" : ""} aria-label="Descer">▼</button></div></div>`;
 }
@@ -280,17 +303,17 @@ function revealView() {
   const rows = [];
   for (let i = n - 1; i >= 0; i--) {
     const id = r.order[i], c = id && cardBy(id), on = i < k && c && c.v != null, isNew = on && i === k - 1 && fresh;
-    const bad = co && on && r.wrong.includes(id);
+    const bad = co && on && (r.cost || {})[id] > 0;
     if (!c) { rows.push(`<div class="orow rv slot"><span class="pos num">${i + 1}º</span>${cardBack("xs")}<div class="otxt"><b class="muted">?</b></div></div>`); continue; }
     rows.push(`<div class="orow rv ${on ? "on" : ""} ${isNew ? "now" : ""} ${bad ? "bad" : co && on ? "good" : ""} ${i === k ? "next" : ""}" style="--c:${pl(c.pid).color};${isNew ? animDelay(S.revT) : ""}">
       <span class="pos num">${i + 1}º</span><div class="flip ${on ? "open" : ""}" style="${isNew ? animDelay(S.revT) : ""}">${cardBack("xs")}${on ? numCard(c.v, { cls: "xs" }) : ""}</div>
       <div class="otxt"><b>${esc(c.ans)}</b>${tag(c.pid)}</div>${bad ? `<span class="mark">💔</span>` : co && on ? `<span class="mark">✓</span>` : i === k ? `<span class="mark nx">⏳</span>` : ""}</div>`);
   }
-  const prog = `<div class="revprog"><div class="dots">${Array.from({ length: n }, (_, i) => `<i class="${i < k ? (co && r.wrong.includes(r.order[i]) ? "bad" : "on") : ""}"></i>`).join("")}</div><span>${all ? "Tudo revelado" : `Revelando ${k + 1}º de ${n}`}</span>
+  const prog = `<div class="revprog"><div class="dots">${Array.from({ length: n }, (_, i) => `<i class="${i < k ? (co && (r.cost || {})[r.order[i]] > 0 ? "bad" : "on") : ""}"></i>`).join("")}</div><span>${all ? "Tudo revelado" : `Revelando ${k + 1}º de ${n}`}</span>
     ${!all ? (isHost() ? `<button class="btn sm gold" data-a="revnext">Revelar próxima</button><button class="btn sm ghost" data-a="revall">Revelar todas</button>` : "") + dlEl(S.dl) : ""}</div>`;
   let res = "";
-  if (all && co) res = r.perfect ? `<div class="result good pop"><b>Sintonia perfeita!</b><span>Ninguém fora do lugar. O grupo ganhou uma vida.</span>${livesHTML()}</div>`
-    : `<div class="result bad pop"><b>${r.lost} ${plural(r.lost, "carta fora", "cartas fora")} de ordem</b><span>Cada carta com uma menor acima dela custa uma vida. ${r.lives <= 0 ? "As vidas acabaram!" : "Ainda dá!"}</span>${livesHTML()}</div>`;
+  if (all && co) res = r.perfect ? `<div class="result good pop"><b>Sintonia perfeita!</b><span>Ninguém fora do lugar. O grupo ganhou ${r.bonus > 1 ? r.bonus + " vidas" : "uma vida"}.</span>${livesHTML()}</div>`
+    : `<div class="result bad pop"><b>${r.wrong.length} ${plural(r.wrong.length, "carta fora", "cartas fora")} de ordem</b><span>Cada carta com uma menor acima dela custa uma vida. ${r.lives <= 0 ? "As vidas acabaram!" : "Ainda dá!"}</span>${livesHTML()}</div>`;
   if (all && !co && r.gain) {
     const rk = S.players.slice().sort((a, b) => (r.gain[b.pid].order + r.gain[b.pid].bonus) - (r.gain[a.pid].order + r.gain[a.pid].bonus));
     const mine = (r.priv && r.priv[MYPID]) || [];
@@ -298,7 +321,7 @@ function revealView() {
     ${mine.length ? `<div class="card col"><h3>A sua ordem (do maior para o menor)</h3><div class="mineorder">${mine.slice().reverse().map(id => { const c = cardBy(id), i = mine.indexOf(id), tr = mine.slice().sort((a, b) => cardBy(a).v - cardBy(b).v).indexOf(id), d = Math.abs(i - tr); return `<span class="${d === 0 ? "ok" : d === 1 ? "near" : "bad"}">${numCard(c.v, { cls: "xs" })}${esc(c.ans)}</span>`; }).join("")}</div></div>` : ""}`;
   }
   return themeBanner() + `<div class="sec"><h2>${co ? "A ordem do grupo" : "A ordem verdadeira"}</h2><span class="muted small">de baixo pra cima</span></div>${prog}
-    ${ladderEnds(rows.join(""))}${res}${all ? readyBtn(S.round >= S.settings.rounds || (co && r.lives <= 0) ? "Ver o resultado final" : "Próxima rodada") : ""}`;
+    ${ladderEnds(rows.join(""))}${res}${all ? imgBtn() : ""}${all ? readyBtn(S.round >= S.settings.rounds || (co && r.lives <= 0) ? "Ver o resultado final" : "Próxima rodada") : ""}`;
 }
 
 /* ---------- tier list ---------- */
@@ -309,7 +332,7 @@ function tvoteView() {
   const c = cardBy(S.tier.queue[S.tier.cur]), own = c.pid === MYPID, myV = S.tier.votes[MYPID];
   const vs = S.players.filter(p => p.pid !== c.pid), voted = S.tier.voted || [];
   return themeBanner() + `<div class="sec"><h2>Carta ${S.tier.cur + 1} de ${S.tier.queue.length}</h2><span class="muted small">Em que tier essa resposta fica?</span></div>
-    <div class="card vcard" style="--c:${pl(c.pid).color}"><div class="vtop">${tag(c.pid)}<span class="spacer"></span>${own ? tierCard(c.v, { cls: "sm", label: "seu tier" }) : cardBack("sm")}</div><b class="big">“${esc(c.ans)}”</b></div>
+    <div class="card vcard" style="--c:${pl(c.pid).color}"><div class="vtop">${tag(c.pid)}<span class="spacer"></span>${own ? tierCard(myVal(c), { cls: "sm", label: "seu tier" }) : cardBack("sm")}</div><b class="big">“${esc(c.ans)}”</b></div>
     ${own ? `<div class="flash">É a sua carta: você não vota nela. Defenda (ou blefe) na conversa enquanto os outros decidem.</div>` : me() ? `<div class="vbtns">${TIER.map((t, i) => `<button class="${myV === i ? "on" : ""}" style="--k:${TCOL[i]}" data-a="vote" data-k="${i}">${t}</button>`).join("")}</div><p class="muted small">${myV != null ? "Voto registrado. Dá pra trocar até todos votarem." : "Toque no tier."}</p>` : ""}
     <div class="row wrapchips">${vs.map(p => `<span class="stat ${voted.includes(p.pid) ? "done" : ""}">${tag(p.pid)}${voted.includes(p.pid) ? "✓" : "…"}</span>`).join("")}${isHost() ? `<button class="btn sm ghost" data-a="next">Fechar votação</button>` : ""}</div>
     <div class="sec"><h3>Tier list da rodada</h3></div>${tierRows()}`;
@@ -325,7 +348,111 @@ function tshowView() {
 }
 function tboardView() {
   const last = S.round >= S.settings.rounds;
-  return themeBanner() + `<div class="sec"><h2>A tier list da rodada</h2><span class="muted small">✓ = ficou no tier certo</span></div>${tierRows()}${readyBtn(last ? "Ver o resultado final" : "Próxima rodada")}`;
+  return themeBanner() + `<div class="sec"><h2>A tier list da rodada</h2><span class="muted small">✓ = ficou no tier certo</span></div>${tierRows()}${imgBtn()}${readyBtn(last ? "Ver o resultado final" : "Próxima rodada")}`;
+}
+
+/* ---------- tier list cooperativa ---------- */
+function tcChip(c, extra, cls) { return `<span class="tc ${cls || ""}" style="--c:${pl(c.pid).color}"><b>${esc(c.ans)}</b><small>${esc(pl(c.pid).name)}${extra || ""}</small></span>`; }
+function tplaceView() {
+  const P = S.place, sel = UI.sel, left = Object.values(P).filter(v => v == null).length;
+  const chip = c => {
+    const mine = c.pid === MYPID, lm = S.lastMove && S.lastMove.id === c.id && now() - S.lastMove.t < 2500;
+    if (mine) { const v = myVal(c); return `<span class="tc mine" style="--c:${pl(c.pid).color}"><b>🔒 ${esc(c.ans)}</b><small>sua carta${v != null ? ` · você é ${TIER[v]}` : ""}</small></span>`; }
+    return `<button class="tc ${sel === c.id ? "sel" : ""} ${lm ? "moved" : ""}" style="--c:${pl(c.pid).color}" data-a="tsel" data-k="${c.id}"><b>${esc(c.ans)}</b><small>${esc(pl(c.pid).name)}</small></button>`;
+  };
+  const row = i => `<div class="trow drop ${sel ? "can" : ""}" style="--k:${TCOL[i]}" data-a="tput" data-k="${i}"><span class="tl" style="--k:${TCOL[i]}">${TIER[i]}</span><div class="titems">${S.cards.filter(c => P[c.id] === i).map(chip).join("")}</div></div>`;
+  return themeBanner() + `<div class="tip"><span>💡</span><div>Montem juntos a tier list: toque numa carta e depois no tier. <b>Ninguém mexe na própria carta</b> (🔒) e não vale contar o seu tier. <span class="muted">Tier certo não custa nada, errar por um tier custa ½ vida, errar por mais custa 1 vida.</span></div></div>
+    <div class="tiers coopb">${TIER.map((_, i) => row(i)).join("")}</div>
+    <div class="pool drop ${sel ? "can" : ""}" data-a="tput" data-k="-1"><span class="muted small">${left ? `Sem tier (${left})` : "Todas as cartas estão num tier"}</span><div class="titems">${S.cards.filter(c => P[c.id] == null).map(chip).join("")}</div></div>
+    ${readyBtn(left ? `Faltam ${left} ${plural(left, "carta", "cartas")}` : "Confirmar a tier list do grupo", "Confirmado ✓ (se alguém mexer, desconfirma)")}`;
+}
+function tRevealView() {
+  const r = S.res, n = r.n || r.order.length, k = Math.min(S.revN || 0, n), all = k >= n, fresh = now() - (S.revT || 0) < 1600;
+  const idx = id => r.order.indexOf(id);
+  const chip = c => {
+    const i = idx(c.id), on = i < k && c.v != null, isNew = on && i === k - 1 && fresh, cost = (r.cost || {})[c.id];
+    if (!on) return `<span class="tc hid ${i === k ? "next" : ""}" style="--c:${pl(c.pid).color}"><b>${esc(c.ans)}</b><small>${esc(pl(c.pid).name)} · ?</small></span>`;
+    const st = cost === 0 ? "hit" : cost === 0.5 ? "near" : "miss";
+    return `<span class="tc rv ${st} ${isNew ? "now" : ""}" style="--c:${pl(c.pid).color};${isNew ? animDelay(S.revT) : ""}"><b>${esc(c.ans)}</b><small>${esc(pl(c.pid).name)} · era ${tierChip(c.v)} ${cost === 0 ? "✓" : cost === 0.5 ? "−½" : "💔"}</small></span>`;
+  };
+  const rows = TIER.map((t, i) => `<div class="trow" style="--k:${TCOL[i]}"><span class="tl" style="--k:${TCOL[i]}">${t}</span><div class="titems">${S.cards.filter(c => r.place[c.id] === i).map(chip).join("")}</div></div>`).join("");
+  const prog = `<div class="revprog"><div class="dots">${Array.from({ length: n }, (_, i) => { const cs = (r.cost || {})[r.order[i]]; return `<i class="${i < k ? (cs === 0 ? "on" : cs === 0.5 ? "near" : "bad") : ""}"></i>`; }).join("")}</div><span>${all ? "Tudo revelado" : `Revelando ${k + 1}ª de ${n} (do F ao S)`}</span>
+    ${!all ? (isHost() ? `<button class="btn sm gold" data-a="revnext">Revelar próxima</button><button class="btn sm ghost" data-a="revall">Revelar todas</button>` : "") + dlEl(S.dl) : ""}</div>`;
+  let res = "";
+  if (all) res = r.perfect ? `<div class="result good pop"><b>Tier list perfeita!</b><span>Tudo no tier certo. O grupo ganhou ${r.bonus > 1 ? r.bonus + " vidas" : "uma vida"}.</span>${livesHTML()}</div>`
+    : `<div class="result bad pop"><b>−${fmtL(r.lost)} ${r.lost > 1 ? "vidas" : "vida"}</b><span>${r.wrong.length} ${plural(r.wrong.length, "carta fora do tier", "cartas fora do tier")}. ${r.lives <= 0 ? "As vidas acabaram!" : "Ainda dá!"}</span>${livesHTML()}</div>`;
+  return themeBanner() + `<div class="sec"><h2>A tier list do grupo</h2><span class="muted small">revelando do F ao S</span></div>${prog}<div class="tiers coopb">${rows}</div>${res}${all ? imgBtn() : ""}${all ? readyBtn(S.round >= S.settings.rounds || r.lives <= 0 ? "Ver o resultado final" : "Próxima rodada") : ""}`;
+}
+
+/* ---------- salvar a rodada como imagem ---------- */
+function imgBtn() { return `<div class="row imgbar"><button class="btn" data-a="saveimg">📸 Salvar imagem da rodada</button><span class="muted small">pra mandar no grupo</span></div>`; }
+function roundData() {
+  const th = S.theme, tier = tierMode();
+  if (tier) {
+    let items;
+    if (coop() && S.res && S.res.place) items = S.cards.map(c => ({ c, placed: S.res.place[c.id], real: c.v }));
+    else items = (S.tier ? S.tier.done : []).map(d => ({ c: cardBy(d.id), placed: d.placed, real: d.real }));
+    return { th, tier, items };
+  }
+  const list = (coop() ? S.res.order : S.res.truth || S.res.order).slice().reverse();
+  return { th, tier, items: list.map(id => ({ c: cardBy(id), bad: coop() && (S.res.cost || {})[id] > 0 })) };
+}
+function wrapText(g, txt, maxW) { const words = String(txt).split(" "), lines = []; let cur = ""; words.forEach(w => { const t = cur ? cur + " " + w : w; if (g.measureText(t).width > maxW && cur) { lines.push(cur); cur = w; } else cur = t; }); if (cur) lines.push(cur); return lines; }
+function rr(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+async function saveImage() {
+  try { await Promise.all(["900 60px 'Big Shoulders Display'", "800 30px Archivo", "600 24px Archivo"].map(f => document.fonts.load(f))); } catch (e) { }
+  const d = roundData(), W = 1080, PAD = 60, D = "'Big Shoulders Display', 'Arial Narrow', sans-serif", B = "Archivo, system-ui, sans-serif";
+  const cv = document.createElement("canvas"), g = cv.getContext("2d");
+  const layout = draw => {
+    let y = 0; const H = cv.height;
+    if (draw) {
+      const bg = g.createLinearGradient(0, 0, W, H); bg.addColorStop(0, "#170b30"); bg.addColorStop(1, "#05020c"); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+      const gl = g.createRadialGradient(W, 0, 0, W, 0, 700); gl.addColorStop(0, "rgba(255,43,214,.28)"); gl.addColorStop(1, "rgba(255,43,214,0)"); g.fillStyle = gl; g.fillRect(0, 0, W, H);
+      const gl2 = g.createRadialGradient(0, H, 0, 0, H, 700); gl2.addColorStop(0, "rgba(0,229,255,.2)"); gl2.addColorStop(1, "rgba(0,229,255,0)"); g.fillStyle = gl2; g.fillRect(0, 0, W, H);
+    }
+    y = 70;
+    if (draw) { const gr = g.createLinearGradient(PAD, 0, PAD + 260, 0); gr.addColorStop(0, "#00e5ff"); gr.addColorStop(1, "#ff2bd6"); g.fillStyle = gr; g.font = `900 44px ${D}`; g.fillText("SINTONIA", PAD, y); g.fillStyle = "#cfd3ee"; g.font = `700 24px ${B}`; g.textAlign = "right"; const c = catOf(d.th.cat); g.fillText(`${c ? c.name : "Tema do anfitrião"} · Rodada ${S.round}${S.flash ? " ⚡" : ""}`, W - PAD, y); g.textAlign = "left"; }
+    y += 40; g.font = `900 88px ${D}`; const tl = wrapText(g, d.th.t.toUpperCase(), W - PAD * 2);
+    tl.forEach(l => { y += 84; if (draw) { g.fillStyle = "#fff"; g.fillText(l, PAD, y); } });
+    y += 46; if (draw) { const lo = d.tier ? "F" : "1", hi = d.tier ? "S" : "100"; g.font = `700 26px ${B}`; g.fillStyle = "#00e5ff"; g.fillText(`${lo} · ${d.th.lo}`, PAD, y); g.textAlign = "right"; g.fillStyle = "#ff2bd6"; g.fillText(`${d.th.hi} · ${hi}`, W - PAD, y); g.textAlign = "left"; const bw = W - PAD * 2, bar = g.createLinearGradient(PAD, 0, PAD + bw, 0); bar.addColorStop(0, "#00e5ff"); bar.addColorStop(.5, "#b48bff"); bar.addColorStop(1, "#ff2bd6"); g.fillStyle = bar; rr(g, PAD, y + 16, bw, 8, 4); g.fill(); }
+    y += 60;
+    if (d.tier) {
+      TIER.forEach((t, i) => {
+        const its = d.items.filter(x => x.placed === i), x0 = PAD + 110, maxX = W - PAD - 10; let x = x0, lines = 1; g.font = `800 26px ${B}`;
+        const pos = its.map(it => { const label = it.c.ans + (it.real !== it.placed ? `  (era ${TIER[it.real]})` : "  ✓"); const w = Math.min(g.measureText(label).width + 36, maxX - x0); if (x + w > maxX) { x = x0; lines++; } const p = { x, line: lines - 1, w, label, it }; x += w + 12; return p; });
+        const rowH = Math.max(100, lines * 62 + 24);
+        if (draw) {
+          g.fillStyle = "rgba(255,255,255,.04)"; rr(g, PAD, y, W - PAD * 2, rowH, 16); g.fill();
+          g.fillStyle = TCOL[i]; rr(g, PAD, y, 96, rowH, 16); g.fill(); g.fillStyle = "#08020f"; g.font = `900 60px ${D}`; g.textAlign = "center"; g.fillText(t, PAD + 48, y + rowH / 2 + 21); g.textAlign = "left";
+          pos.forEach(p => { const py = y + 14 + p.line * 62, col = pl(p.it.c.pid).color; g.fillStyle = "#1d1238"; rr(g, p.x, py, p.w, 50, 12); g.fill(); g.strokeStyle = col; g.lineWidth = 2.5; rr(g, p.x, py, p.w, 50, 12); g.stroke(); g.fillStyle = p.it.real === p.it.placed ? "#fff" : "#ffb3bd"; g.font = `800 26px ${B}`; g.save(); g.beginPath(); g.rect(p.x, py, p.w - 10, 50); g.clip(); g.fillText(p.label, p.x + 18, py + 34); g.restore(); });
+        }
+        y += rowH + 10;
+      });
+    } else {
+      d.items.forEach((it, k) => {
+        const c = it.c, rowH = 92;
+        if (draw) {
+          g.fillStyle = it.bad ? "rgba(255,77,97,.16)" : "rgba(255,255,255,.05)"; rr(g, PAD, y, W - PAD * 2, rowH, 16); g.fill();
+          g.strokeStyle = it.bad ? "rgba(255,77,97,.8)" : "rgba(180,139,255,.35)"; g.lineWidth = 2; rr(g, PAD, y, W - PAD * 2, rowH, 16); g.stroke();
+          const col = numCol(c.v); g.fillStyle = "#0a0516"; rr(g, PAD + 16, y + 12, 86, 68, 12); g.fill(); g.strokeStyle = col; g.lineWidth = 3; rr(g, PAD + 16, y + 12, 86, 68, 12); g.stroke();
+          g.fillStyle = "#fff"; g.font = `900 50px ${D}`; g.textAlign = "center"; g.fillText(c.v, PAD + 59, y + 64); g.textAlign = "left";
+          g.font = `800 34px ${B}`; g.fillStyle = it.bad ? "#ff8a98" : "#fff"; g.fillText(wrapText(g, c.ans, W - PAD * 2 - 330)[0], PAD + 124, y + 46);
+          g.font = `700 22px ${B}`; g.fillStyle = pl(c.pid).color; g.fillText(pl(c.pid).name, PAD + 124, y + 76);
+          g.textAlign = "right"; g.font = `900 34px ${D}`; g.fillStyle = it.bad ? "#ff4d61" : "#8d9bb4"; g.fillText(it.bad ? "✗" : `${d.items.length - k}º`, W - PAD - 24, y + 58); g.textAlign = "left";
+        }
+        y += rowH + 10;
+      });
+    }
+    y += 30;
+    if (draw) { g.fillStyle = "#8d9bb4"; g.font = `600 22px ${B}`; g.fillText(location.host || "sintonia", PAD, y); if (coop() && S.res && S.res.lost != null) { g.textAlign = "right"; g.fillStyle = S.res.perfect ? "#19c37d" : "#ff8a98"; g.fillText(S.res.perfect ? "Rodada perfeita! ✨" : `−${fmtL(S.res.lost)} ${S.res.lost > 1 ? "vidas" : "vida"}`, W - PAD, y); g.textAlign = "left"; } }
+    return y + 40;
+  };
+  cv.width = W; cv.height = 2000; const H = layout(false); cv.height = H; layout(true);
+  cv.toBlob(async blob => {
+    const name = `sintonia-rodada-${S.round}.png`, file = new File([blob], name, { type: "image/png" });
+    if (isMobile() && navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: "Sintonia" }); return; } catch (e) { } }
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); toast("Imagem salva! 📸");
+  }, "image/png");
 }
 
 /* ---------- fim ---------- */
@@ -333,11 +460,11 @@ function finalView() {
   const h = isHost(), again = h ? `<button class="btn gold big" data-a="again">Jogar de novo</button>` : `<span class="muted small">O anfitrião pode começar outra partida.</span>`;
   if (coop() && S.coop) {
     const won = S.won;
-    return `<section class="endhero ${won ? "good" : "bad"}"><span class="kick">${won ? "Vitória do grupo" : "Fim de jogo"}</span><h1>${won ? "Vocês estão em sintonia!" : "Perderam a sintonia"}</h1><p>${won ? `Sobreviveram às ${S.settings.rounds} rodadas com ${S.coop.lives} ${plural(S.coop.lives, "vida", "vidas")} sobrando e ${S.coop.perfect} ${plural(S.coop.perfect, "rodada perfeita", "rodadas perfeitas")}.` : `As vidas acabaram na rodada ${S.round}. ${S.coop.perfect} ${plural(S.coop.perfect, "rodada perfeita", "rodadas perfeitas")} no caminho.`}</p>${livesHTML()}</section>
-      <div class="card col"><h3>Rodadas</h3><div class="hist big">${S.coop.hist.map(x => `<div><span class="muted">Rodada ${x.round}</span> <span class="el">${esc(x.theme)}</span> <b class="${x.lost ? "bad" : "ok"}">${x.lost ? `−${x.lost} ${plural(x.lost, "vida", "vidas")}` : "Perfeita"}</b></div>`).join("")}</div></div><div class="row">${again}</div>`;
+    return `<section class="endhero ${won ? "good" : "bad"}"><span class="kick">${won ? "Vitória do grupo" : "Fim de jogo"}</span><h1>${won ? "Vocês estão em sintonia!" : "Perderam a sintonia"}</h1><p>${won ? `Sobreviveram às ${S.settings.rounds} rodadas com ${fmtL(S.coop.lives)} ${S.coop.lives > 1 ? "vidas" : "vida"} sobrando e ${S.coop.perfect} ${plural(S.coop.perfect, "rodada perfeita", "rodadas perfeitas")}.` : `As vidas acabaram na rodada ${S.round}. ${S.coop.perfect} ${plural(S.coop.perfect, "rodada perfeita", "rodadas perfeitas")} no caminho.`}</p>${livesHTML()}</section>
+      <div class="card col"><h3>Rodadas</h3><div class="hist big">${S.coop.hist.map(x => `<div><span class="muted">Rodada ${x.round}</span> <span class="el">${esc(x.theme)}</span> <b class="${x.lost ? "bad" : "ok"}">${x.flash ? "⚡ " : ""}${x.lost ? `−${fmtL(x.lost)} ${x.lost > 1 ? "vidas" : "vida"}` : "Perfeita"}</b></div>`).join("")}</div></div><div class="row">${again}</div>`;
   }
   const rk = S.players.slice().sort((a, b) => b.pts - a.pts), top = rk.slice(0, 3), ord = [1, 0, 2].filter(i => top[i]);
-  return `<section class="endhero"><span class="kick">Resultado final</span><h1>${esc(rk[0].name)} ${rk[1] && rk[1].pts === rk[0].pts ? "e cia. empataram" : "venceu!"}</h1><p>${tierMode() ? "Tier List" : "Escala individual"} · ${S.settings.rounds} rodadas</p>
+  return `<section class="endhero"><span class="kick">Resultado final</span><h1>${esc(rk[0].name)} ${rk[1] && rk[1].pts === rk[0].pts ? "e cia. empataram" : "venceu!"}</h1><p>${tierMode() ? "Tier List individual" : "Escala individual"} · ${S.settings.rounds} rodadas</p>
     <div class="podium">${ord.map(i => { const p = top[i]; return `<div class="pd p${i + 1}" style="--c:${p.color}"><span class="av">${esc(p.av || p.name[0].toUpperCase())}</span><b>${esc(p.name)}</b><span class="num">${p.pts} ${plural(p.pts, "pt", "pts")}</span><i>${i + 1}º</i></div>`; }).join("")}</div></section>
     <div class="card col"><h3>Classificação</h3><div class="board">${rk.map((p, i) => `<div class="${p.pid === MYPID ? "mine" : ""}"><span class="pos num">${i + 1}</span>${tag(p.pid)}<span class="spacer"></span><b class="num">${p.pts}</b></div>`).join("")}</div></div><div class="row">${again}</div>`;
 }
@@ -349,6 +476,10 @@ function rulesModal() {
   <p><b>Cooperativo:</b> uma única ordem para o grupo todo. Cada carta que tem uma carta menor acima dela custa uma vida (igual ao Ito). Rodada perfeita devolve uma vida. Sobrevivam até o fim.</p>
   <p><b>Individual:</b> cada um monta em segredo a sua ordem das cartas dos outros. Posição exata +2, errou por uma +1. Se a maioria acertar a posição exata da sua carta, você ganha +2 por responder bem.</p>
   <h3>🏆 Tier List</h3><ul><li>Cada jogador recebe um tier secreto: S, A, B, C, D ou F. Pode repetir.</li><li>Cada um responde algo do tema que combine com o seu tier.</li><li>As cartas são julgadas uma por vez. Todo mundo vota no tier, menos o dono da carta.</li><li>A carta vai para o tier mais votado. Empate: vale o tier mais perto da média dos votos.</li><li>Votou no tier real: +2 (vizinho: +1). Sua carta ficou no seu tier real: +3 (vizinho: +1).</li></ul>
+  <p><b>Tier List cooperativa:</b> o grupo monta junto uma tier list só, arrastando as cartas (ninguém mexe na própria). A revelação vai do F ao S. Tier certo não custa nada, errar por um tier custa ½ vida, errar por mais custa 1 vida. Rodada perfeita devolve uma vida.</p>
+  <h3>⚡ Rodada relâmpago</h3><ul><li>De vez em quando, a partir da 2ª rodada, cai uma rodada surpresa: 35 s para responder e para ordenar (15 s por voto), chat fechado.</li><li>No cooperativo, rodada perfeita vale +2 vidas. No individual, os pontos valem em dobro.</li></ul>
+  <h3>👥 Temas da turma</h3><ul><li>O anfitrião escolhe um nome de turma na sala de espera. Todo tema escrito durante a partida fica guardado nesse banco e entra no sorteio das próximas partidas de quem usar o mesmo nome.</li></ul>
+  <h3>🎥 Modo streamer e 📸 imagem</h3><ul><li>O modo streamer esconde o código da sala e as suas cartas (tem um botão para espiar por 3 s).</li><li>No fim de cada rodada dá para salvar uma imagem com a escala ou a tier list para mandar no grupo.</li></ul>
   <h3>Dicas</h3><ul><li>Joguem em call: a graça é discutir. O app guarda as respostas e monta a lista.</li><li>O anfitrião pode sortear outro tema ou escrever um tema próprio na hora.</li><li>“Cartas por jogador 1 → 2”: na segunda metade da partida cada um recebe 2 cartas.</li></ul></div></div>`;
 }
 
@@ -403,6 +534,13 @@ document.addEventListener("click", e => {
     case "mv": { if (!me()) return; const L = coop() ? S.order : S.priv[MYPID]; const i = L.indexOf(k); UI.sel = null; moveTo(k, Math.max(0, Math.min(L.length - 1, i + +el.dataset.d))); break; }
     case "revnext": act({ t: "revnext" }); break;
     case "revall": act({ t: "revall" }); break;
+    case "streamer": UI.streamer = !UI.streamer; store("sin_streamer", UI.streamer ? "1" : null); toast(UI.streamer ? "Modo streamer ligado: código da sala e suas cartas escondidos." : "Modo streamer desligado."); render(); break;
+    case "peek": UI.peek = Date.now(); render(); setTimeout(render, 3100); break;
+    case "saveimg": saveImage(); break;
+    case "tsel": if (!me()) return; UI.sel = UI.sel === k ? null : k; render(); break;
+    case "tput": { if (!me() || !UI.sel) return; const id = UI.sel; UI.sel = null; act({ t: "tplace", id, tier: +k }); S.place[id] = +k < 0 ? null : +k; S.lastMove = { id, t: now() }; render(); break; }
+    case "turma": { const v = ($("#turma").value || "").trim(); store("sin_turma", v || null); act({ t: "turma", name: v }); toast(v ? "Carregando os temas da turma " + v + "..." : "Turma removida."); break; }
+    case "turmadel": act({ t: "turmaDel", title: k }); break;
     case "mute": UI.mute = !UI.mute; store("sin_mute", UI.mute ? "1" : null); render(); break;
     case "vin": UI.vinSeen = S.round; render(); break;
     case "ready": act({ t: "ready" }); break;

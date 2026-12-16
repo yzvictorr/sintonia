@@ -13,6 +13,11 @@ export class Room {
     state.blockConcurrencyWhile(async () => { try { const j = await state.storage.get("S"); if (j) this.S = JSON.parse(j); } catch (e) { } });
   }
   async fetch(req) {
+    const url = new URL(req.url);
+    if (url.pathname === "/turma") { // banco de temas da turma (um objeto por nome de turma)
+      if (req.method === "POST") { const list = await req.json(); await this.state.storage.put("list", Array.isArray(list) ? list.slice(0, 300) : []); return new Response("ok"); }
+      return new Response(JSON.stringify((await this.state.storage.get("list")) || []), { headers: { "content-type": "application/json" } });
+    }
     if (req.headers.get("Upgrade") !== "websocket") return new Response("Sintonia: sala " + (this.S ? this.S.code : "vazia"), { headers: { "content-type": "text/plain; charset=utf-8" } });
     const pair = new WebSocketPair(), [client, ws] = Object.values(pair);
     ws.accept(); ws.pid = null; this.socks.add(ws);
@@ -52,12 +57,22 @@ export class Room {
   welcome(ws) { ws.ok = true; this.sendTo(ws, Date.now()); }
   sendTo(ws, t) { this.S.now = t; this.send(ws, { t: "S", S: view(this.S, ws.pid) }); }
   sendAll(t) { this.dirty = false; this.lastS = t; this.socks.forEach(ws => { if (ws.ok) this.sendTo(ws, t); }); }
+  turmaStub(name) { return this.env.ROOMS.get(this.env.ROOMS.idFromName("turma:" + String(name).trim().toLowerCase())); }
+  async turmaLoad(pid, name) {
+    let list = []; try { list = await (await this.turmaStub(name).fetch(new Request("https://x/turma"))).json(); } catch (e) { }
+    if (applyAction(this.S, { t: "turmaSet", name, list }, pid, Date.now())) this.commit();
+  }
+  turmaSave() { const T = this.S.turma; if (!T) return; this.turmaStub(T.name).fetch(new Request("https://x/turma", { method: "POST", body: JSON.stringify(T.list) })).catch(() => { }); }
   intents(pid, q) {
     const S = this.S; S.seqs = S.seqs || {}; let changed = false;
     q.slice().sort((x, y) => x.s - y.s).forEach(it => {
       if (!it || typeof it.s !== "number" || it.s <= (S.seqs[pid] || 0)) return;
       S.seqs[pid] = it.s;
-      let ok = false; try { ok = applyAction(S, Object.assign({}, it.a || {}), pid, Date.now()); } catch (e) { ok = false; }
+      const a = Object.assign({}, it.a || {});
+      if (a.t === "turma") { if (pid !== S.hostPid) return; const name = String(a.name || "").trim().slice(0, 24); if (!name) { applyAction(S, { t: "turmaSet", name: "" }, pid, Date.now()); changed = true; return; } this.turmaLoad(pid, name); return; }
+      if (a.t === "turmaDel") { if (pid !== S.hostPid || !S.turma) return; S.turma.list = S.turma.list.filter(x => x.t !== a.title); this.turmaSave(); changed = true; return; }
+      let ok = false; try { ok = applyAction(S, a, pid, Date.now()); } catch (e) { ok = false; }
+      if (ok && a.t === "custom" && S.turma && !S.turma.list.some(x => x.t.toLowerCase() === S.theme.t.toLowerCase())) { S.turma.list.push({ t: S.theme.t, lo: S.theme.lo, hi: S.theme.hi }); this.turmaSave(); }
       if (ok) changed = true;
     });
     this.commit(); if (!changed) this.saveDirty = true;
