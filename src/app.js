@@ -7,7 +7,7 @@ const TIER = ["S", "A", "B", "C", "D", "F"];
 const TCOL = ["#ff3b6b", "#ff8a3d", "#ffd23f", "#7ee36b", "#3fc6ff", "#9a7bff"];
 const AVS = ["😎", "🦊", "🐸", "🐼", "🦁", "🐙", "👽", "🤖", "🐯", "🦄", "🐧", "🔥", "⚡", "🎯", "👑", "🍕"];
 let S = null;
-const UI = { streamer: !!store("sin_streamer"), mute: !!store("sin_mute"), name: store("sin_name") || "", err: "", draft: {}, sel: null, invite: "", rules: false, custom: false, leaveAsk: false };
+const UI = { theme: store("sin_theme") || "neon", drawer: null, chatSeen: 0, streamer: !!store("sin_streamer"), mute: !!store("sin_mute"), name: store("sin_name") || "", err: "", draft: {}, sel: null, invite: "", rules: false, custom: false, leaveAsk: false };
 const NET = { ws: null, code: null, seq: Date.now(), queue: [], tries: 0, hb: null, off: 0, joined: false };
 
 /* ---------- utilidades ---------- */
@@ -19,6 +19,10 @@ function cardBy(id) { return S.cards.find(c => c.id === id); }
 function toast(t) { const el = $("#toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("on"), 2600); }
 function isMobile() { return window.innerWidth < 760; }
 function coop() { return S.settings.play === "coop"; }
+function duo() { return S.settings.play === "duplas"; }
+function myTeam() { return (S.teams || []).findIndex(t => t.includes(MYPID)); }
+function teamName(ti) { return (S.teams[ti] || []).map(pid => pl(pid).name).join(" + "); }
+function teamTag(ti) { return `<span class="teamtag">${(S.teams[ti] || []).map(pid => tag(pid)).join("")}</span>`; }
 function escCoop() { return !tierMode() && coop(); }
 function fmtL(x) { return String(Math.round(x * 2) / 2).replace(".", ","); }
 // modo streamer: esconde o código da sala e os seus segredos
@@ -72,6 +76,32 @@ async function copyLink() {
   try { await navigator.clipboard.writeText(url); toast("Link da sala copiado! Manda pros amigos."); } catch (e) { toast(url); }
 }
 
+/* ---------- ícones (traço, no estilo do jogo) ---------- */
+const IC = {
+  link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1.2 1.2"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1.2-1.2"/>',
+  sound: '<path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>',
+  mute: '<path d="M11 5 6 9H3v6h3l5 4z"/><path d="m16 9 5 6M21 9l-5 6"/>',
+  help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01"/>',
+  cam: '<rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3"/>',
+  exit: '<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11"/>',
+  photo: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
+  chat: '<path d="M4 5h16v11H9l-5 4z"/>',
+  trophy: '<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H4a3 3 0 0 0 4 4M16 6h4a3 3 0 0 1-4 4M12 13v4M8 20h8M9 17h6"/>',
+  dice: '<rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r="1.2"/><circle cx="15" cy="15" r="1.2"/><circle cx="15" cy="9" r="1.2"/><circle cx="9" cy="15" r="1.2"/>',
+  pen: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13 7 4 4"/>',
+  users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14a5 5 0 0 1 5.5 6"/>',
+  qr: '<rect x="4" y="4" width="6" height="6"/><rect x="14" y="4" width="6" height="6"/><rect x="4" y="14" width="6" height="6"/><path d="M14 14h2v2h-2zM18 18h2v2h-2zM18 14h2M14 18v2"/>',
+  palette: '<path d="M12 3a9 9 0 1 0 0 18c1.4 0 2-1 2-2s-1-1.5-1-2.5 1-1.5 2-1.5h2a4 4 0 0 0 4-4c0-4.4-4-8-9-8z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="15" cy="7" r="1"/>',
+  eye: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  bolt: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
+  heart: '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',
+  check: '<path d="m5 12 5 5L20 7"/>',
+  grip: '<circle cx="9" cy="6" r="1.3"/><circle cx="15" cy="6" r="1.3"/><circle cx="9" cy="12" r="1.3"/><circle cx="15" cy="12" r="1.3"/><circle cx="9" cy="18" r="1.3"/><circle cx="15" cy="18" r="1.3"/>',
+  menu: '<path d="M4 7h16M4 12h16M4 17h16"/>'
+};
+function ic(n, cls) { return `<svg class="ic ${cls || ""}" viewBox="0 0 24 24" aria-hidden="true">${IC[n] || ""}</svg>`; }
+const THEMES = [["neon", "Neon"], ["papel", "Papel"], ["estadio", "Estádio"]];
+
 /* ---------- peças visuais ---------- */
 const LOGO = `<svg viewBox="0 0 120 120" aria-hidden="true"><defs><linearGradient id="lg1" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#00e5ff"/><stop offset="1" stop-color="#ff2bd6"/></linearGradient></defs>
 <rect x="8" y="8" width="104" height="104" rx="28" fill="#110a22" stroke="url(#lg1)" stroke-width="5"/>
@@ -90,7 +120,7 @@ function scaleBar(th) {
 function themeBanner(extra) {
   const th = S.theme; if (!th) return ""; const c = catOf(th.cat);
   return `<section class="theme ${S.flash ? "isflash" : ""}">${eqBars()}<div class="tk"><span>${c ? c.ic + " " + esc(c.name) : "✍️ Tema do anfitrião"}</span><span class="pill">Rodada ${S.round}/${S.settings.rounds}</span>${S.flash ? `<span class="pill flashp">⚡ Relâmpago</span>` : ""}${coop() ? livesHTML() : ""}${S.phase === "reveal" ? "" : dlEl(S.dl)}</div>
-    <h1>${esc(th.t)}</h1>${scaleBar(th)}${extra || ""}</section>`;
+    <h1>${esc(th.t)}</h1>${scaleBar(th)}${extra || ""}</section>${mesa()}`;
 }
 function eqBars() { if (!eqBars.h) eqBars.h = Array.from({ length: 48 }, (_, i) => `<i style="--h:${20 + Math.round(Math.abs(Math.sin(i * 1.7)) * 70)}%;--d:${(i * 137 % 100) / 50}s"></i>`).join(""); return `<div class="eq" aria-hidden="true">${eqBars.h}</div>`; }
 function livesHTML() { const n = Math.max(0, S.coop ? S.coop.lives : 0), f = Math.floor(n), half = n - f >= 0.5; return `<span class="lives ${UI.hurtT && Date.now() - UI.hurtT < 900 ? "hurt" : ""}" title="Vidas do grupo">${"<i>❤️</i>".repeat(Math.min(f, 10))}${half ? `<i class="half">❤️</i>` : ""}${n <= 0 ? "💀" : ""}<b class="num">${fmtL(n)}</b></span>`; }
@@ -136,12 +166,15 @@ function effects(prev) {
 }
 
 /* ---------- moldura ---------- */
-const PH = { lobby: "Sala de espera", answer: "Respostas", order: "Montando a ordem", tplace: "Montando a tier list", reveal: "Revelação", tvote: "Votação", tshow: "Resultado", tboard: "Tier list", final: "Fim de jogo" };
+const PH = { guess: "Chutes", lobby: "Sala de espera", answer: "Respostas", order: "Montando a ordem", tplace: "Montando a tier list", reveal: "Revelação", tvote: "Votação", tshow: "Resultado", tboard: "Tier list", final: "Fim de jogo" };
 function render() {
+  if (UI.hold) { UI.pending = true; return; }
+  document.body.dataset.theme = UI.theme;
   const ae = document.activeElement, keep = ae && ae.id ? { id: ae.id, s: ae.selectionStart } : null;
-  const key = S ? S.phase + S.round + (S.tier ? S.tier.cur : "") : "home"; const sy = key === render.key ? window.scrollY : 0; render.key = key;
+  const key = S ? S.phase + S.round + (S.tier ? S.tier.cur : "") : "home"; const changed = key !== render.key, sy = changed ? 0 : window.scrollY; render.key = key;
   const ch = document.querySelector(".chat .msgs"), atBottom = !ch || ch.scrollHeight - ch.scrollTop - ch.clientHeight < 40;
-  $("#app").innerHTML = topBar() + `<main class="wrap">${S ? room() : homeView()}</main>` + (UI.rules ? rulesModal() : "") + vinheta();
+  $("#app").innerHTML = topBar() + `<main class="wrap ${changed ? "enter" : ""}">${S ? room() : homeView()}</main>` + (UI.rules ? rulesModal() : "") + (UI.qr ? qrModal() : "") + vinheta() + mobileBar() + menuSheet();
+  if (UI.qr) drawQR();
   if (keep) { const el = document.getElementById(keep.id); if (el) { el.focus(); if (keep.s != null && el.setSelectionRange) try { el.setSelectionRange(keep.s, keep.s); } catch (e) { } } }
   window.scrollTo(0, sy);
   const ch2 = document.querySelector(".chat .msgs"); if (ch2 && atBottom) ch2.scrollTop = ch2.scrollHeight;
@@ -149,20 +182,28 @@ function render() {
 }
 function topBar() {
   const mob = isMobile();
-  const code = S ? `<span class="chip">${mob ? "" : "Sala "}<b>${codeTxt(S.code)}</b><button class="btn sm ghost" data-a="copy" style="min-height:26px;padding:2px 8px">🔗${mob ? "" : " Link"}</button></span>` : "";
+  const code = S ? `<span class="chip">${mob ? "" : "Sala "}<b>${codeTxt(S.code)}</b><button class="btn sm ghost icb" data-a="copy" title="Copiar o link da sala">${ic("link")}${mob ? "" : " Link"}</button></span>` : "";
   return `<header class="top"><div class="wrap"><div class="brand" data-a="home">${LOGO}${S && mob ? "" : `<span>Sin<b>tonia</b></span>`}</div>${code}
     ${S && S.phase !== "lobby" && !mob ? `<span class="chip ph">${PH[S.phase] || ""}</span>` : ""}<span class="spacer"></span>
-    <button class="btn sm ${UI.streamer ? "red" : "ghost"}" data-a="streamer" title="Modo streamer: esconde o código da sala e as suas cartas">🎥${UI.streamer && !mob ? " AO VIVO" : ""}</button><button class="btn sm ghost" data-a="mute" title="Som">${UI.mute ? "🔇" : "🔊"}</button><button class="btn sm ghost" data-a="rules">${mob ? "?" : "Como funciona"}</button>
-    ${S ? `<button class="btn sm ${UI.leaveAsk ? "red" : "ghost"}" data-a="leave">${UI.leaveAsk ? "Sair mesmo?" : "Sair"}</button>` : ""}</div></header>`;
+    ${mob ? `<button class="btn sm ghost icb" data-a="menu" title="Opções">${ic("menu")}</button>` : `<button class="btn sm ghost icb" data-a="theme" title="Visual: ${THEMES.find(t => t[0] === UI.theme)[1]}">${ic("palette")}</button><button class="btn sm ${UI.streamer ? "red" : "ghost"} icb" data-a="streamer" title="Modo streamer: esconde o código da sala e as suas cartas">${ic("cam")}${UI.streamer && !mob ? " AO VIVO" : ""}</button><button class="btn sm ghost icb" data-a="mute" title="Som">${ic(UI.mute ? "mute" : "sound")}</button><button class="btn sm ghost icb" data-a="rules" title="Como funciona">${ic("help")} Como funciona</button>`}
+    ${S ? `<button class="btn sm ${UI.leaveAsk ? "red" : "ghost"} icb" data-a="leave" title="Sair da sala">${ic("exit")}${UI.leaveAsk ? " Sair mesmo?" : mob ? "" : " Sair"}</button>` : ""}</div></header>`;
 }
+function menuSheet() { const mob = isMobile(); return `${UI.menu && mob ? `<div class="sheet2 top0" data-a="menuclose"><div class="sheetbox2 menubox" data-stop="1"><span class="handle"></span>
+      <button class="btn icb" data-a="theme">${ic("palette")} Visual: ${THEMES.find(t => t[0] === UI.theme)[1]}</button>
+      <button class="btn icb ${UI.streamer ? "red" : ""}" data-a="streamer">${ic("cam")} Modo streamer: ${UI.streamer ? "ligado" : "desligado"}</button>
+      <button class="btn icb" data-a="mute">${ic(UI.mute ? "mute" : "sound")} Som: ${UI.mute ? "desligado" : "ligado"}</button>
+      <button class="btn icb" data-a="rules">${ic("help")} Como funciona</button></div></div>` : ""}`; }
 function room() {
-  const v = { lobby: lobbyView, answer: answerView, order: orderView, tplace: tplaceView, reveal: () => tierMode() ? tRevealView() : revealView(), tvote: tvoteView, tshow: tshowView, tboard: tboardView, final: finalView }[S.phase];
+  const v = { lobby: lobbyView, answer: answerView, order: orderView, tplace: tplaceView, guess: guessView, reveal: () => duo() ? duoRevealView() : tierMode() ? tRevealView() : revealView(), tvote: tvoteView, tshow: tshowView, tboard: tboardView, final: finalView }[S.phase];
   const spect = !me() ? `<div class="flash" style="margin-top:14px">👀 ${S.phase === "lobby" ? (S.players.length >= 16 ? "Sala cheia (16 jogadores). Você está assistindo." : "Entrando na sala...") : "A partida já começou: você está assistindo. Na próxima partida você entra."}</div>` : "";
   if (S.phase === "lobby") return spect + lobbyView();
+  if (isMobile()) return spect + `<div class="col mobmain">${v ? v() : ""}</div>`;
   return spect + `<div class="side"><div class="col">${v ? v() : ""}</div><aside class="col">${sidePanel()}</aside></div>`;
 }
 function sidePanel() {
   const rk = S.players.slice().sort((a, b) => b.pts - a.pts);
+  if (duo()) { const tp = S.teamPts || S.teams.map(() => 0), rk2 = S.teams.map((t, i) => i).sort((a, b) => tp[b] - tp[a]);
+    return `<div class="card col"><h3>Placar das duplas</h3><div class="board">${rk2.map((ti, k) => `<div class="${ti === myTeam() ? "mine" : ""}"><span class="pos num">${k + 1}</span>${teamTag(ti)}<span class="spacer"></span><b class="num">${tp[ti] || 0}</b></div>`).join("")}</div></div>` + chatBox(); }
   const score = coop() ? `<div class="card col"><h3>Grupo</h3><div class="row">${livesHTML()}<span class="muted small">${S.coop.perfect} ${plural(S.coop.perfect, "rodada perfeita", "rodadas perfeitas")}</span></div>${S.coop.hist.length ? `<div class="hist">${S.coop.hist.map(h => `<div><span class="muted">R${h.round}</span> <span class="el">${esc(h.theme)}</span> <b class="${h.lost ? "bad" : "ok"}">${h.flash ? "⚡" : ""}${h.lost ? "−" + fmtL(h.lost) : "✓"}</b></div>`).join("")}</div>` : ""}<div class="row wrapchips">${S.players.map(p => `<span class="${online(p.pid) ? "" : "off"}">${tag(p.pid)}</span>`).join("")}</div></div>`
     : `<div class="card col"><h3>Placar</h3><div class="board">${rk.map((p, i) => `<div class="${p.pid === MYPID ? "mine" : ""} ${online(p.pid) ? "" : "off"}"><span class="pos num">${i + 1}</span>${tag(p.pid)}<span class="spacer"></span><b class="num">${p.pts}</b></div>`).join("")}</div></div>`;
   return score + chatBox();
@@ -178,11 +219,12 @@ function homeView() {
     <h1>Pense no número.<br><em>Entre na sintonia.</em></h1>
     <p>O jogo de temas para jogar online com os amigos. Cada um recebe um número ou um tier secreto e responde algo do tema na mesma medida. Depois o grupo conversa, ordena e descobre quem estava na mesma frequência.</p>
     <div class="row hcta"><a class="btn gold big" href="#jogar">Jogar agora</a><button class="btn big" data-a="rules">Como funciona</button></div>
-    <div class="hstats"><div><b class="num">${total}</b><span>temas</span></div><div><b class="num">${CATS.length}</b><span>categorias</span></div><div><b class="num">2</b><span>modos</span></div><div><b class="num">16</b><span>jogadores por sala</span></div></div></div>
-    <div class="demo"><div class="dth"><small>⚽ Futebol</small><b>${sample[0][0]}</b>${`<div class="scale"><span><b>1</b>${sample[0][1]}</span><i></i><span class="r">${sample[0][2]}<b>100</b></span></div>`}</div>
-      <div class="dcards">${[[7, "Venezuela", "Igão"], [58, "Japão", "Lu"], [96, "Brasil", "Dani"]].map(([v, a, n], k) => `<div class="dc" style="--d:${k}">${numCard(v)}<span class="ans">“${a}”</span><small>${n}</small></div>`).join("")}</div></div></section>
+    <div class="hstats"><div><b class="num">${total}</b><span>temas</span></div><div><b class="num">${CATS.length}</b><span>categorias</span></div><div><b class="num">2×3</b><span>modos</span></div><div><b class="num">16</b><span>jogadores por sala</span></div></div></div>
+    <div class="demo2" aria-hidden="true"><div class="dth"><small>⚽ Futebol</small><b>Seleções do mundo</b><div class="scale"><span><b>1</b>mais fraca</span><i></i><span class="r">mais forte<b>100</b></span></div></div>
+      <div class="dlad"><div class="drail"></div>${[["a", 96, "Brasil", "Dani"], ["b", 7, "Venezuela", "Igão"], ["c", 58, "Japão", "Lu"]].map(([k, v, a, n]) => `<div class="drow r${k}"><div class="dflip">${cardBack("xs")}${numCard(v, { cls: "xs" })}</div><div class="otxt"><b>${a}</b><small>${n}</small></div><span class="dok">✓</span></div>`).join("")}</div>
+      <div class="dbadge">Sintonia perfeita! ✨</div></div></section>
   <div class="marquee"><div class="mtrack">${CATS.concat(CATS).map(c => `<span class="mq"><i>${c.ic}</i><b>${esc(c.name)}</b><em class="num">${c.list.length}</em></span>`).join("")}</div></div>
-  <div class="sec"><h2>Dois jeitos de jogar</h2></div>
+  <div class="sec"><h2>Dois modos, três jeitos de jogar</h2><span class="pill">🤝 Cooperativo</span><span class="pill">🏆 Individual</span><span class="pill">👥 Duplas</span></div>
   <div class="grid2 modes">
     <div class="card col mode m-esc"><div class="row"><div class="mini-cards">${numCard(12)}${numCard(81)}</div><div><span class="kick">Modo 1</span><h3>Escala</h3><span class="muted small">Inspirado no jogo de cartas Ito</span></div></div>
       <ol class="steps2"><li>Cada um recebe um número secreto de <b>1 a 100</b>. Ninguém repete.</li><li>Sai um tema e cada um responde algo que combine com o seu número.</li><li>O grupo conversa e monta a lista: <b>maior no topo, menor na base</b>.</li><li>Os números são revelados um por um, de baixo pra cima.</li></ol>
@@ -208,18 +250,18 @@ function lobbyView() {
   const st = S.settings, h = isHost(), dis = !h, all = !st.cats.length, T = S.turma;
   const cats = CATS.concat(T && T.list.length ? [Object.assign(catOf("turma"), { list: T.list })] : []);
   const nThemes = cats.filter(c => all || st.cats.includes(c.id)).reduce((n, c) => n + c.list.length, 0);
-  const modeTxt = (st.mode === "tier" ? "Tier List " : "Escala ") + (st.play === "coop" ? "cooperativa" : "individual");
-  const desc = st.mode === "escala"
+  const modeTxt = (st.mode === "tier" ? "Tier List " : "Escala ") + (st.play === "coop" ? "cooperativa" : st.play === "duplas" ? "em duplas" : "individual");
+  const desc = st.play === "duplas" ? `Em cada dupla, um recebe ${st.mode === "tier" ? "um tier" : "um número"} e dá uma dica sobre o tema. O parceiro lê a dica e tenta adivinhar ${st.mode === "tier" ? "o tier" : "o número"}. Quanto mais perto, mais pontos para a dupla. Os papéis trocam a cada rodada.` : st.mode === "escala"
     ? (st.play === "coop" ? "Todos montam juntos uma única lista, o maior no topo. Cada carta com uma menor acima dela custa uma vida, e rodada perfeita devolve uma vida. Sobrevivam até a última rodada." : "Cada um monta em segredo a sua ordem das cartas dos outros. Posição exata: +2. Errou por uma: +1. Se a maioria acertar a posição da sua carta, você ganha +2 por responder bem.")
     : (st.play === "coop" ? "Todos montam juntos uma única tier list, arrastando as cartas para os tiers. Ninguém mexe na própria carta. Tier certo: nada. Errou por um tier: −½ vida. Errou por mais: −1 vida. Rodada perfeita devolve uma vida." : "As cartas são votadas uma por vez (o dono não vota). Votou no tier real: +2 (vizinho: +1). Sua carta ficou no seu tier real: +3 (vizinho: +1). Empate: vale o tier mais perto da média dos votos.");
-  const tLabel = st.mode === "escala" ? "Tempo para ordenar" : st.play === "coop" ? "Tempo para montar a tier list" : null;
-  return banner("Sala de espera", `Sala ${codeTxt(S.code)}`, "Manda o link pros amigos: quem abrir entra direto na sala.", `<button class="btn sm gold" data-a="copy">🔗 ${isMobile() ? "Enviar link" : "Copiar link da sala"}</button><span class="pill">${S.players.length}/16 jogadores</span><span class="pill">${modeTxt}</span>`) +
+  const tLabel = st.play === "duplas" ? "Tempo para chutar" : st.mode === "escala" ? "Tempo para ordenar" : st.play === "coop" ? "Tempo para montar a tier list" : null;
+  return banner("Sala de espera", `Sala ${codeTxt(S.code)}`, "Manda o link pros amigos: quem abrir entra direto na sala.", `<button class="btn sm gold icb" data-a="copy">${ic("link")} ${isMobile() ? "Enviar link" : "Copiar link da sala"}</button><button class="btn sm icb" data-a="qr">${ic("qr")} QR code</button><span class="pill">${S.players.length}/16 jogadores</span><span class="pill">${modeTxt}</span>`) +
   `<div class="side"><div class="col">
     <div class="card col"><div class="row"><h3>Modo de jogo</h3>${h ? "" : `<span class="muted small">(o anfitrião escolhe)</span>`}</div>
       <div class="grid2 modepick">
         <button class="mp ${st.mode === "escala" ? "on" : ""}" data-a="set" data-k="mode" data-v="escala" ${dis ? "disabled" : ""}><span class="mini-cards">${numCard(23)}${numCard(77)}</span><b>Escala</b><small>Números de 1 a 100, o maior no topo</small></button>
         <button class="mp ${st.mode === "tier" ? "on" : ""}" data-a="set" data-k="mode" data-v="tier" ${dis ? "disabled" : ""}><span class="mini-cards">${tierCard(0)}${tierCard(4)}</span><b>Tier List</b><small>Tiers de S a F</small></button></div>
-      <label class="f">Como o grupo joga${seg("play", st.play, [["coop", "🤝 Cooperativo (vidas)"], ["solo", "🏆 Individual (pontos)"]], dis)}</label>
+      <label class="f">Como o grupo joga${seg("play", st.play, [["coop", "🤝 Cooperativo (vidas)"], ["solo", "🏆 Individual (pontos)"], ["duplas", "👥 Duplas (telepatia)"]], dis)}</label>
       <p class="muted small" style="margin:0">${desc}</p>
       <div class="grid2">
         <label class="f">Rodadas${seg("rounds", st.rounds, [[3, "3"], [5, "5"], [8, "8"], [10, "10"]], dis)}</label>
@@ -234,7 +276,7 @@ function lobbyView() {
       <div class="catpick">${cats.map(c => `<button class="${all || st.cats.includes(c.id) ? "on" : ""} ${c.id === "turma" ? "turmacat" : ""}" data-a="set" data-k="cat" data-v="${c.id}" ${dis ? "disabled" : ""}><i>${c.ic}</i><span>${esc(c.name)}</span><em>${c.list.length}</em></button>`).join("")}</div>
       ${h ? `<span class="muted small">Toque para ligar e desligar. O anfitrião também pode trocar o tema ou escrever um tema próprio durante a partida.</span>` : ""}</div>
     ${turmaBox()}
-  </div><div class="col">
+  </div><div class="col">${st.play === "duplas" ? teamsBox() : ""}
     <div class="card col"><div class="row"><h3>Jogadores</h3><span class="pill">${S.players.length}/16</span></div>
       <div class="people">${S.players.map(p => `<div class="${online(p.pid) ? "" : "off"}">${tag(p.pid, p.pid === S.hostPid ? " 👑" : "")}${p.pid === MYPID ? `<span class="pill you">você</span>` : ""}<span class="spacer"></span>${h && p.pid !== MYPID ? `<button class="btn sm ghost" data-a="kick" data-k="${p.pid}" title="Tirar da sala">✕</button>` : ""}</div>`).join("")}</div>
       ${me() ? `<div class="row"><input type="text" id="rn" maxlength="16" value="${esc(me().name)}" style="flex:1" autocomplete="off"><button class="btn sm" data-a="rename">Trocar nome</button></div>` : ""}
@@ -244,7 +286,7 @@ function lobbyView() {
 const FLASH_TXT = "35 s para responder e para ordenar";
 function turmaBox() {
   const T = S.turma, h = isHost();
-  return `<div class="card col turma"><div class="row"><h3>👥 Temas da turma</h3>${T ? `<span class="pill">${esc(T.name)} · ${T.list.length} ${plural(T.list.length, "tema", "temas")}</span>` : ""}</div>
+  return `<div class="card col turma"><div class="row"><h3 class="icb">${ic("users")} Temas da turma</h3>${T ? `<span class="pill">${esc(T.name)} · ${T.list.length} ${plural(T.list.length, "tema", "temas")}</span>` : ""}</div>
     <span class="muted small">Todo tema que o anfitrião escrever na partida fica guardado no banco da turma e entra no sorteio das próximas partidas. Usem sempre o mesmo nome de turma.</span>
     ${h ? `<div class="row"><input type="text" id="turma" maxlength="24" placeholder="Nome da turma (ex.: resenha)" value="${esc(T ? T.name : store("sin_turma") || "")}" style="flex:1" autocomplete="off"><button class="btn sm ${T ? "" : "gold"}" data-a="turma">${T ? "Trocar" : "Usar turma"}</button></div>` : T ? "" : `<span class="small muted">O anfitrião ainda não escolheu uma turma.</span>`}
     ${T && T.list.length ? `<div class="tlist">${T.list.map(x => `<span class="tt"><b>${esc(x.t)}</b><small>${esc(x.lo)} → ${esc(x.hi)}</small>${h ? `<button class="btn sm ghost" data-a="turmadel" data-k="${esc(x.t)}" title="Apagar do banco">✕</button>` : ""}</span>`).join("")}</div>` : T ? `<span class="small muted">Ainda não tem nenhum tema. Durante a partida, use ✍️ "Escrever um tema".</span>` : ""}</div>`;
@@ -254,15 +296,16 @@ function turmaBox() {
 function answerView() {
   const mine = S.cards.filter(c => c.pid === MYPID), h = isHost();
   const others = S.players.map(p => { const cs = S.cards.filter(c => c.pid === p.pid), done = cs.every(c => c.ans || c.done); return `<span class="stat ${done ? "done" : ""}">${tag(p.pid)}${done ? "✓" : "…"}</span>`; }).join("");
-  const tools = h ? `<div class="row hosttools"><button class="btn sm" data-a="reroll">🎲 Sortear outro tema</button><button class="btn sm ${UI.custom ? "gold" : ""}" data-a="customopen">✍️ Escrever um tema</button><button class="btn sm ghost" data-a="next">Encerrar respostas</button></div>
+  const tools = h ? `<div class="row hosttools"><button class="btn sm icb" data-a="reroll">${ic("dice")} Sortear outro tema</button><button class="btn sm ${UI.custom ? "gold" : ""}" data-a="customopen">${ic("pen")} Escrever um tema</button><button class="btn sm ghost" data-a="next">Encerrar respostas</button></div>
     ${UI.custom ? `<div class="custom grid3"><label class="f">Tema<input type="text" id="ct" maxlength="70" placeholder="Ex.: Lanches do McDonald's" autocomplete="off"></label><label class="f">Ponta baixa (${tierMode() ? "F" : "1"})<input type="text" id="clo" maxlength="30" placeholder="pior" autocomplete="off"></label><label class="f">Ponta alta (${tierMode() ? "S" : "100"})<input type="text" id="chi" maxlength="30" placeholder="melhor" autocomplete="off"></label><button class="btn gold" data-a="custom">Usar este tema</button>${S.turma ? `<span class="muted small">Fica salvo nos temas da turma ${esc(S.turma.name)}.</span>` : ""}</div>` : ""}` : "";
-  return themeBanner(tools) +
-    (mine.length ? `<div class="sec"><h2>${mine.length > 1 ? "Suas cartas" : "Sua carta"}</h2><span class="muted small">Só você vê. Responda algo do tema que combine com ${tierMode() ? "o seu tier" : "o seu número"}.</span></div>
-    <div class="mycards">${mine.map((c, k) => `<div class="card myc"><div class="deal" style="${animDelay(S.phaseT + VIN_MS - 400)}">${secretCard(c, { label: hideMine() ? "escondido" : tierMode() ? tierHint(c.v) : numHint(c.v) })}${UI.streamer ? `<button class="btn sm ghost peek" data-a="peek">👁 Ver por 3 s</button>` : ""}</div><div class="col" style="flex:1">
+  const duoWait = duo() && !mine.length && myTeam() >= 0 ? (() => { const c = S.cards.find(x => x.team === myTeam()); return `<div class="card duowait"><span class="big">🔮</span><div><h3>${esc(pl(c.pid).name)} está pensando na dica</h3><p class="muted">Nesta rodada quem responde é seu parceiro. Depois você vai ler a resposta e tentar adivinhar ${tierMode() ? "o tier" : "o número"} dele. Na próxima, os papéis trocam.</p></div></div>`; })() : "";
+  return themeBanner(tools) + duoWait +
+    (mine.length ? `<div class="sec"><h2>${mine.length > 1 ? "Suas cartas" : "Sua carta"}</h2><span class="muted small">Só você vê. ${duo() ? `Dê uma resposta que faça ${esc(S.teams[myTeam()].filter(x => x !== MYPID).map(x => pl(x).name).join(" e "))} adivinhar ${tierMode() ? "o seu tier" : "o seu número"}.` : `Responda algo do tema que combine com ${tierMode() ? "o seu tier" : "o seu número"}.`}</span></div>
+    <div class="mycards">${mine.map((c, k) => `<div class="card myc"><div class="deal" style="${animDelay(S.phaseT + VIN_MS - 400)}">${secretCard(c, { label: hideMine() ? "escondido" : tierMode() ? tierHint(c.v) : numHint(c.v) })}${UI.streamer ? `<button class="btn sm ghost peek icb" data-a="peek">${ic("eye")} Ver por 3 s</button>` : ""}</div><div class="col" style="flex:1">
       ${c.ans && UI.draft[c.id] == null ? `<div class="sent"><span class="muted small">Sua resposta</span><b>“${esc(c.ans)}”</b><button class="btn sm ghost" data-a="edit" data-k="${c.id}">Editar</button></div>`
         : `<label class="f" for="a_${c.id}">Sua resposta ${mine.length > 1 ? k + 1 : ""}<input type="text" id="a_${c.id}" data-draft="${c.id}" maxlength="60" value="${esc(UI.draft[c.id] != null ? UI.draft[c.id] : c.ans)}" placeholder="Ex.: ${esc(example())}" autocomplete="off" enterkeyhint="send"></label><button class="btn gold" data-a="ans" data-k="${c.id}">Enviar resposta</button>`}
       </div></div>`).join("")}</div>` : "") +
-    `<div class="card col"><h3>Quem já respondeu</h3><div class="row wrapchips">${others}</div></div>`;
+    "";
 }
 function numHint(v) { return v <= 10 ? "lá embaixo" : v <= 30 ? "baixo" : v <= 45 ? "meio pra baixo" : v <= 55 ? "bem no meio" : v <= 70 ? "meio pra cima" : v <= 90 ? "alto" : "lá em cima"; }
 function tierHint(v) { return ["o topo", "muito bom", "bom", "mediano", "fraco", "o fundo"][v]; }
@@ -277,7 +320,7 @@ function orderView() {
   const intro = co ? `Todo mundo mexe na mesma lista. O <b>maior</b> fica no topo e o <b>menor</b> na base. Conversem, discutam e, quando concordarem, todos confirmam.`
     : `Monte <b>a sua</b> ordem das cartas dos outros, em segredo: o maior no topo, o menor na base. Pode conversar à vontade (e blefar).`;
   const rows = list.map((id, i) => ({ id, i })).reverse().map(({ id, i }) => orderRow(id, i, list.length)).join("");
-  return themeBanner() + `<div class="tip"><span>💡</span><div>${intro} <span class="muted">Toque numa carta e depois no lugar para onde ela vai, ou use as setas.</span></div></div>
+  return themeBanner() + `<div class="tip"><span class="tipic">${ic("bolt")}</span><div>${intro} <span class="muted">Arraste pela alça, ou toque numa carta e depois no lugar para onde ela vai, ou use as setas.</span></div></div>
     ${!co && mine.length ? `<div class="row ref"><span class="muted small">Sua referência:</span>${mine.map(c => `<span class="refc">${numCard(myVal(c), { cls: "xs" })}“${esc(c.ans)}”</span>`).join("")}</div>` : ""}
     ${ladderEnds(rows)}
     ${!co ? `<p class="muted small">${S.privDone || 0} jogadores montando. Cada ordem só aparece no fim.</p>` : ""}
@@ -285,8 +328,8 @@ function orderView() {
 }
 function orderRow(id, i, n) {
   const c = cardBy(id), mineC = c.pid === MYPID, sel = UI.sel === id, lm = S.lastMove && S.lastMove.id === id && now() - S.lastMove.t < 2500;
-  return `<div class="orow ${sel ? "sel" : ""} ${UI.sel && !sel ? "target" : ""} ${lm ? "moved" : ""} ${mineC ? "mine" : ""}" data-a="pick" data-k="${id}" data-i="${i}" style="--c:${pl(c.pid).color}">
-    <span class="pos num">${i + 1}º</span>${mineC && !hideMine() ? numCard(c.v, { cls: "xs" }) : cardBack("xs")}
+  return `<div class="orow ${sel ? "sel" : ""} ${UI.sel && !sel ? "target" : ""} ${lm ? "moved" : ""} ${mineC ? "mine" : ""}" data-a="pick" data-k="${id}" data-i="${i}" data-drag="${id}" data-dk="ladder" style="--c:${pl(c.pid).color}">
+    <span class="grip" title="Arraste">${ic("grip")}</span><span class="pos num">${i + 1}º</span>${mineC && !hideMine() ? numCard(c.v, { cls: "xs" }) : cardBack("xs")}
     <div class="otxt"><b>${esc(c.ans)}</b>${tag(c.pid)}</div>
     <div class="arrows"><button class="btn sm ghost" data-a="mv" data-k="${id}" data-d="1" ${i === n - 1 ? "disabled" : ""} aria-label="Subir">▲</button><button class="btn sm ghost" data-a="mv" data-k="${id}" data-d="-1" ${i === 0 ? "disabled" : ""} aria-label="Descer">▼</button></div></div>`;
 }
@@ -358,10 +401,10 @@ function tplaceView() {
   const chip = c => {
     const mine = c.pid === MYPID, lm = S.lastMove && S.lastMove.id === c.id && now() - S.lastMove.t < 2500;
     if (mine) { const v = myVal(c); return `<span class="tc mine" style="--c:${pl(c.pid).color}"><b>🔒 ${esc(c.ans)}</b><small>sua carta${v != null ? ` · você é ${TIER[v]}` : ""}</small></span>`; }
-    return `<button class="tc ${sel === c.id ? "sel" : ""} ${lm ? "moved" : ""}" style="--c:${pl(c.pid).color}" data-a="tsel" data-k="${c.id}"><b>${esc(c.ans)}</b><small>${esc(pl(c.pid).name)}</small></button>`;
+    return `<button class="tc ${sel === c.id ? "sel" : ""} ${lm ? "moved" : ""}" style="--c:${pl(c.pid).color}" data-a="tsel" data-k="${c.id}" data-drag="${c.id}" data-dk="tier"><b>${esc(c.ans)}</b><small>${esc(pl(c.pid).name)}</small></button>`;
   };
   const row = i => `<div class="trow drop ${sel ? "can" : ""}" style="--k:${TCOL[i]}" data-a="tput" data-k="${i}"><span class="tl" style="--k:${TCOL[i]}">${TIER[i]}</span><div class="titems">${S.cards.filter(c => P[c.id] === i).map(chip).join("")}</div></div>`;
-  return themeBanner() + `<div class="tip"><span>💡</span><div>Montem juntos a tier list: toque numa carta e depois no tier. <b>Ninguém mexe na própria carta</b> (🔒) e não vale contar o seu tier. <span class="muted">Tier certo não custa nada, errar por um tier custa ½ vida, errar por mais custa 1 vida.</span></div></div>
+  return themeBanner() + `<div class="tip"><span class="tipic">${ic("bolt")}</span><div>Montem juntos a tier list: arraste as cartas para os tiers (ou toque na carta e depois no tier). <b>Ninguém mexe na própria carta</b> (🔒) e não vale contar o seu tier. <span class="muted">Tier certo não custa nada, errar por um tier custa ½ vida, errar por mais custa 1 vida.</span></div></div>
     <div class="tiers coopb">${TIER.map((_, i) => row(i)).join("")}</div>
     <div class="pool drop ${sel ? "can" : ""}" data-a="tput" data-k="-1"><span class="muted small">${left ? `Sem tier (${left})` : "Todas as cartas estão num tier"}</span><div class="titems">${S.cards.filter(c => P[c.id] == null).map(chip).join("")}</div></div>
     ${readyBtn(left ? `Faltam ${left} ${plural(left, "carta", "cartas")}` : "Confirmar a tier list do grupo", "Confirmado ✓ (se alguém mexer, desconfirma)")}`;
@@ -385,7 +428,7 @@ function tRevealView() {
 }
 
 /* ---------- salvar a rodada como imagem ---------- */
-function imgBtn() { return `<div class="row imgbar"><button class="btn" data-a="saveimg">📸 Salvar imagem da rodada</button><span class="muted small">pra mandar no grupo</span></div>`; }
+function imgBtn() { return `<div class="row imgbar"><button class="btn icb" data-a="saveimg">${ic("photo")} Salvar imagem da rodada</button><span class="muted small">pra mandar no grupo</span></div>`; }
 function roundData() {
   const th = S.theme, tier = tierMode();
   if (tier) {
@@ -455,18 +498,168 @@ async function saveImage() {
   }, "image/png");
 }
 
+/* ---------- duplas (telepatia) ---------- */
+function guessView() {
+  const ti = myTeam(), mineC = S.cards.find(c => c.team === ti), amGiver = mineC && mineC.pid === MYPID, g = (S.guess || {})[MYPID];
+  if (UI.gv == null || UI.gvRound !== S.round) { UI.gv = g != null ? g : tierMode() ? 2 : 50; UI.gvRound = S.round; }
+  let mine = "";
+  if (mineC && amGiver) mine = `<div class="card duowait"><span class="big">🤞</span><div><h3>Sua dica: “${esc(mineC.ans)}”</h3><p class="muted">${esc(S.teams[ti].filter(x => x !== MYPID).map(x => pl(x).name).join(" e "))} está tentando adivinhar ${tierMode() ? "o seu tier" : "o seu número"} (${myVal(mineC) != null ? (tierMode() ? TIER[mineC.v] : mineC.v) : "escondido"}). Sem soprar!</p></div></div>`;
+  else if (mineC) {
+    const v = UI.gv;
+    mine = `<div class="card guessc"><div class="vtop">${tag(mineC.pid)}<span class="muted small">deu a dica</span></div><b class="big">“${esc(mineC.ans)}”</b>
+      ${tierMode() ? `<div class="vbtns">${TIER.map((t, i) => `<button class="${g === i ? "on" : ""}" style="--k:${TCOL[i]}" data-a="guesst" data-k="${i}">${t}</button>`).join("")}</div>`
+        : `<div class="gnum" style="--k:${numCol(v)}"><b class="num" id="gvshow">${v}</b></div>
+           <input type="range" min="1" max="100" value="${v}" id="gv" class="gslider" style="--p:${v}%">
+           <div class="scale"><span><b>1</b>${esc(S.theme.lo)}</span><i></i><span class="r">${esc(S.theme.hi)}<b>100</b></span></div>
+           <div class="row"><button class="btn sm ghost" data-a="gstep" data-k="-1">−1</button><button class="btn big ${g === v ? "" : "gold"}" data-a="guessn">${g != null ? (g === v ? `Chute enviado: ${g} ✓` : "Trocar o chute") : "Chutar " + v}</button><button class="btn sm ghost" data-a="gstep" data-k="1">+1</button></div>`}
+      <p class="muted small">${g != null ? "Dá pra trocar até todo mundo chutar." : "Leia a dica e chute."} Pontos: ${tierMode() ? "tier exato 3, vizinho 1" : "até 2 de diferença 5, até 6: 4, até 12: 3, até 20: 2, até 30: 1"}${S.flash ? " (em dobro ⚡)" : ""}.</p></div>`;
+  }
+  const others = S.cards.filter(c => c.team !== ti).map(c => `<div class="oclue">${teamTag(c.team)}<b>“${esc(c.ans)}”</b><small class="muted">dica de ${esc(pl(c.pid).name)}</small></div>`).join("");
+  return themeBanner() + mine + (others ? `<div class="sec"><h3>As dicas das outras duplas</h3></div><div class="oclues">${others}</div>` : "") + (isHost() ? `<div class="row" style="margin-top:12px"><button class="btn sm ghost" data-a="next">Encerrar chutes</button></div>` : "");
+}
+function duoRevealView() {
+  const r = S.res, n = r.order.length, k = Math.min(S.revN || 0, n), all = k >= n, fresh = now() - (S.revT || 0) < 1600;
+  const rows = r.order.map((id, i) => {
+    const c = cardBy(id), d = r.duo[id], on = i < k && !d.hidden, isNew = on && i === k - 1 && fresh;
+    if (!on) return `<div class="duorow ${i === k ? "next" : ""}">${teamTag(d.team)}<b class="dclue">“${esc(c.ans)}”</b><span class="muted small">${i === k ? "⏳ próxima" : "?"}</span></div>`;
+    const mark = (v, cls, lab) => `<span class="mk ${cls}" style="left:${tierMode() ? (5 - v) / 5 * 100 : (v - 1) / 99 * 100}%"><i>${lab}</i></span>`;
+    return `<div class="duorow on ${isNew ? "now" : ""}" style="${isNew ? animDelay(S.revT) : ""}">${teamTag(d.team)}<b class="dclue">“${esc(c.ans)}”</b>
+      <div class="dbar ${tierMode() ? "tier" : ""}">${mark(c.v, "real", tierMode() ? TIER[c.v] : c.v)}${Object.entries(d.guesses).map(([pid, v]) => mark(v, "gs", esc(pl(pid).name) + " " + (tierMode() ? TIER[v] : v))).join("")}</div>
+      <b class="dpts ${d.pts ? "ok" : "bad"}">+${d.pts}</b></div>`;
+  }).join("");
+  const prog = `<div class="revprog"><div class="dots">${Array.from({ length: n }, (_, i) => `<i class="${i < k ? "on" : ""}"></i>`).join("")}</div><span>${all ? "Tudo revelado" : `Revelando dupla ${k + 1} de ${n}`}</span>${!all ? (isHost() ? `<button class="btn sm gold" data-a="revnext">Revelar próxima</button><button class="btn sm ghost" data-a="revall">Revelar todas</button>` : "") + dlEl(S.dl) : ""}</div>`;
+  return themeBanner() + `<div class="sec"><h2>Telepatia</h2><span class="muted small">a dica, ${tierMode() ? "o tier" : "o número"} real e os chutes</span></div>${prog}<div class="duos">${rows}</div>${all ? imgBtn() + readyBtn(S.round >= S.settings.rounds ? "Ver o resultado final" : "Próxima rodada") : ""}`;
+}
+function teamsBox() {
+  const h = isHost(), sel = UI.swapSel;
+  return `<div class="card col teams"><div class="row"><h3 class="icb">${ic("users")} Duplas</h3><span class="spacer"></span>${h ? `<button class="btn sm gold icb" data-a="teamsShuffle">${ic("dice")} Sortear duplas</button>` : ""}</div>
+    <span class="muted small">${h ? "Para trocar, toque em um jogador e depois em outro de outra dupla." : "O anfitrião sorteia e pode trocar as duplas."} Com número ímpar, uma dupla vira trio. Cada rodada um da dupla dá a dica e o outro chuta, e os papéis alternam.</span>
+    <div class="tgrid">${(S.teams || []).map((t, i) => `<div class="tbox"><span class="muted small">Dupla ${i + 1}</span>${t.map(pid => `<button class="tmem ${sel === pid ? "sel" : ""}" data-a="tswap" data-k="${pid}" ${h ? "" : "disabled"}>${tag(pid)}</button>`).join("")}</div>`).join("")}</div></div>`;
+}
+
+/* ---------- mesa de jogadores ---------- */
+function pStatus(p) {
+  const ph = S.phase, on = online(p.pid);
+  if (!on) return ["off", "💤"];
+  if (ph === "answer") { const cs = S.cards.filter(c => c.pid === p.pid); if (!cs.length) return ["role", duo() ? "👂" : ""]; return cs.every(c => c.ans || c.done) ? ["ok", ""] : ["typing", ""]; }
+  if (ph === "guess") { if (S.cards.some(c => c.pid === p.pid)) return ["role", "💡"]; return (S.guessed || []).includes(p.pid) ? ["ok", ""] : ["typing", ""]; }
+  if (ph === "tvote") { const c = cardBy(S.tier.queue[S.tier.cur]); if (c && c.pid === p.pid) return ["role", "🃏"]; return (S.tier.voted || []).includes(p.pid) ? ["ok", ""] : ["typing", ""]; }
+  if (ph === "reveal" && S.res) { const id = S.res.order[(S.revN || 0) - 1], c = id && cardBy(id); if (c && c.pid === p.pid && now() - (S.revT || 0) < 2500) return ["spot", ""]; }
+  if (["order", "tplace", "reveal", "tshow", "tboard"].includes(ph)) return p.ready ? ["ok", ""] : ["wait", ""];
+  return ["", ""];
+}
+function avatar(p, big) { return `<span class="ava ${big ? "big" : ""}" style="--c:${p.color}">${p.av ? esc(p.av) : esc((p.name || "?")[0].toUpperCase())}</span>`; }
+function mesa() {
+  if (!S || S.phase === "lobby" || S.phase === "final") return "";
+  return `<div class="mesa">${S.players.map(p => { const [st, b] = pStatus(p); return `<div class="seat ${st} ${p.pid === MYPID ? "me" : ""}" title="${esc(p.name)}">${avatar(p)}${p.pid === S.hostPid ? `<i class="crown">👑</i>` : ""}<span class="badge">${st === "ok" ? ic("check") : st === "typing" ? "<i></i><i></i><i></i>" : b}</span><small>${esc(p.name)}</small></div>`; }).join("")}</div>`;
+}
+
+/* ---------- celular: barra fixa + gaveta ---------- */
+function mobileBar() {
+  if (!S || !isMobile() || S.phase === "lobby") return "";
+  if (UI.drawer === "chat") UI.chatSeen = (S.chat || []).length;
+  const unread = Math.max(0, (S.chat || []).length - (UI.chatSeen || 0));
+  const board = sidePanel().split('<div class="card chat col">')[0];
+  return `<nav class="mbar"><button class="${UI.drawer === "board" ? "on" : ""}" data-a="drawer" data-k="board">${ic(coop() ? "heart" : "trophy")}<span>${coop() ? "Grupo" : "Placar"}</span></button><button class="${UI.drawer === "chat" ? "on" : ""}" data-a="drawer" data-k="chat">${ic("chat")}<span>Resenha</span>${unread && UI.drawer !== "chat" ? `<b class="dotn">${unread}</b>` : ""}</button></nav>
+    ${UI.drawer ? `<div class="sheet2" data-a="drawerclose"><div class="sheetbox2" data-stop="1"><span class="handle"></span>${UI.drawer === "chat" ? chatBox() : board}</div></div>` : ""}`;
+}
+
+/* ---------- QR code da sala ---------- */
+function qrModal() { return `<div class="modal" data-a="qrclose"><div class="mbox qrbox" data-stop="1"><h2>Aponte a câmera</h2><div id="qrc" class="qrc"><span class="muted">Gerando…</span></div><b class="qrcode num">${codeTxt(S.code)}</b><span class="muted small">${UI.streamer ? "" : esc(roomLink(S.code))}</span><button class="btn" data-a="qrclose">Fechar</button></div></div>`; }
+function drawQR() {
+  const go = () => { const el = $("#qrc"); if (!el || !window.qrcode) return; const q = qrcode(0, "M"); q.addData(roomLink(S.code)); q.make(); el.innerHTML = q.createSvgTag({ cellSize: 8, margin: 2, scalable: true }); };
+  if (window.qrcode) return go();
+  if (!drawQR.l) { drawQR.l = 1; const sc = document.createElement("script"); sc.src = "https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"; sc.onload = go; sc.onerror = () => { const el = $("#qrc"); if (el) el.innerHTML = '<span class="muted">Não deu para gerar o QR agora. Use o link.</span>'; }; document.head.appendChild(sc); }
+}
+
+/* ---------- arrastar as cartas (mouse e dedo) ---------- */
+const DRAG = { c: null };
+document.addEventListener("pointerdown", e => {
+  const el = e.target.closest("[data-drag]"); if (!el || !S || !me()) return;
+  const viaGrip = !!e.target.closest(".grip"), isTc = el.classList.contains("tc");
+  if (e.pointerType !== "mouse" && !viaGrip && !isTc) return; if (e.target.closest(".arrows")) return;
+  DRAG.c = { id: el.dataset.drag, kind: el.dataset.dk, x0: e.clientX, y0: e.clientY, el, on: false };
+});
+document.addEventListener("pointermove", e => {
+  const d = DRAG.c; if (!d) return;
+  if (!d.on) { if (Math.hypot(e.clientX - d.x0, e.clientY - d.y0) < 7) return; d.on = true; UI.hold = true; const r = d.el.getBoundingClientRect(); d.dx = e.clientX - r.left; d.dy = e.clientY - r.top; d.g = d.el.cloneNode(true); d.g.classList.add("dghost"); d.g.style.width = r.width + "px"; document.body.appendChild(d.g); d.el.classList.add("dragging"); }
+  e.preventDefault(); d.g.style.transform = `translate(${e.clientX - d.dx}px,${e.clientY - d.dy}px) rotate(-2deg)`;
+  d.g.style.visibility = "hidden"; const under = document.elementFromPoint(e.clientX, e.clientY); d.g.style.visibility = "";
+  document.querySelectorAll(".dropon").forEach(x => x.classList.remove("dropon"));
+  d.t = d.kind === "ladder" ? under && under.closest(".orow[data-i]") : under && under.closest(".drop"); if (d.t) d.t.classList.add("dropon");
+  if (e.clientY < 70) window.scrollBy(0, -12); else if (e.clientY > innerHeight - 90) window.scrollBy(0, 12);
+}, { passive: false });
+function endDrag() {
+  const d = DRAG.c; DRAG.c = null; if (!d || !d.on) return;
+  UI.justDragged = Date.now(); d.g.remove(); d.el.classList.remove("dragging"); document.querySelectorAll(".dropon").forEach(x => x.classList.remove("dropon"));
+  UI.hold = false; UI.sel = null;
+  if (d.t && d.kind === "ladder") moveTo(d.id, +d.t.dataset.i);
+  else if (d.t && d.kind === "tier") { const k = +d.t.dataset.k; act({ t: "tplace", id: d.id, tier: k }); S.place[d.id] = k < 0 ? null : k; S.lastMove = { id: d.id, t: now() }; render(); }
+  else render();
+}
+document.addEventListener("pointerup", endDrag); document.addEventListener("pointercancel", endDrag);
+// o slider de chute também segura a tela enquanto o dedo está nele
+document.addEventListener("pointerdown", e => { if (e.target.id === "gv") UI.hold = true; });
+document.addEventListener("pointerup", () => { if (UI.hold && !DRAG.c) { UI.hold = false; if (UI.pending) { UI.pending = false; render(); } } });
+
+/* ---------- brilho holográfico das cartas ---------- */
+let holoT = 0;
+function holo(x, y) { const t = Date.now(); if (t - holoT < 40) return; holoT = t; document.documentElement.style.setProperty("--hx", (x * 100).toFixed(1) + "%"); document.documentElement.style.setProperty("--hy", (y * 100).toFixed(1) + "%"); }
+document.addEventListener("pointermove", e => holo(e.clientX / innerWidth, e.clientY / innerHeight), { passive: true });
+window.addEventListener("deviceorientation", e => { if (e.gamma == null) return; holo(Math.min(1, Math.max(0, (e.gamma + 45) / 90)), Math.min(1, Math.max(0, (e.beta - 10) / 80))); });
+
 /* ---------- fim ---------- */
+function awards() {
+  const A = [], stt = S.stats || {}, P = S.players;
+  const best = (f, min) => { let b = null; P.forEach(p => { const v = f(p); if (v >= (min || 1) && (!b || v > b.v)) b = { p, v }; }); return b; };
+  if (!coop()) { if (duo()) { const tp = S.teamPts || [], ti = tp.indexOf(Math.max(...tp)); if (ti >= 0) A.push({ ic: "🏆", t: "Dupla campeã", who: teamName(ti), d: `${tp[ti]} ${plural(tp[ti], "ponto", "pontos")}` }); } else { const b = best(p => p.pts, 0); if (b) A.push({ ic: "🏆", t: "Campeão", who: b.p.name, d: `${b.v} ${plural(b.v, "ponto", "pontos")}`, c: b.p.color }); } }
+  const ex = best(p => (stt[p.pid] || {}).exact || 0);
+  if (ex) A.push({ ic: "🎯", t: coop() ? "Respostas mais claras" : "Mais em sintonia", who: ex.p.name, d: `${ex.v} ${coop() ? plural(ex.v, "carta no lugar certo", "cartas no lugar certo") : duo() ? plural(ex.v, "chute na mosca", "chutes na mosca") : plural(ex.v, "acerto exato", "acertos exatos")}`, c: ex.p.color });
+  if (S.blefe) A.push({ ic: "🃏", t: "Carta que mais enganou", who: pl(S.blefe.pid).name, d: `“${S.blefe.ans}” em ${S.blefe.theme}: ${S.blefe.detail}`, c: pl(S.blefe.pid).color });
+  if (S.contro) A.push({ ic: "🔥", t: "Mais polêmica", who: pl(S.contro.pid).name, d: `“${S.contro.ans}” dividiu a votação (${S.contro.cnt.map((n, i) => n ? TIER[i] + "×" + n : "").filter(Boolean).join(" ")})`, c: pl(S.contro.pid).color });
+  const fa = best(p => (stt[p.pid] || {}).first || 0);
+  if (fa) A.push({ ic: "⚡", t: "Mais rápido", who: fa.p.name, d: `respondeu primeiro ${fa.v} ${plural(fa.v, "vez", "vezes")}`, c: fa.p.color });
+  if (coop() && S.coop) A.push({ ic: "✨", t: "Rodadas perfeitas", who: "O grupo", d: `${S.coop.perfect} de ${S.coop.hist.length}` });
+  return A;
+}
+function awardsHTML() { const A = awards(); return A.length ? `<div class="sec"><h2>Prêmios da partida</h2></div><div class="awards">${A.map((a, k) => `<div class="award" style="--c:${a.c || "var(--cy)"};animation-delay:${k * 0.12}s"><span class="aic">${a.ic}</span><small>${esc(a.t)}</small><b>${esc(a.who)}</b><span class="muted small">${esc(a.d)}</span></div>`).join("")}</div>` : ""; }
 function finalView() {
-  const h = isHost(), again = h ? `<button class="btn gold big" data-a="again">Jogar de novo</button>` : `<span class="muted small">O anfitrião pode começar outra partida.</span>`;
+  const h = isHost(), again = `<div class="row endbar"><button class="btn icb" data-a="saveresumo">${ic("photo")} Salvar imagem do resumo</button>${h ? `<button class="btn gold big" data-a="again">Jogar de novo</button>` : `<span class="muted small">O anfitrião pode começar outra partida.</span>`}</div>`;
   if (coop() && S.coop) {
     const won = S.won;
     return `<section class="endhero ${won ? "good" : "bad"}"><span class="kick">${won ? "Vitória do grupo" : "Fim de jogo"}</span><h1>${won ? "Vocês estão em sintonia!" : "Perderam a sintonia"}</h1><p>${won ? `Sobreviveram às ${S.settings.rounds} rodadas com ${fmtL(S.coop.lives)} ${S.coop.lives > 1 ? "vidas" : "vida"} sobrando e ${S.coop.perfect} ${plural(S.coop.perfect, "rodada perfeita", "rodadas perfeitas")}.` : `As vidas acabaram na rodada ${S.round}. ${S.coop.perfect} ${plural(S.coop.perfect, "rodada perfeita", "rodadas perfeitas")} no caminho.`}</p>${livesHTML()}</section>
-      <div class="card col"><h3>Rodadas</h3><div class="hist big">${S.coop.hist.map(x => `<div><span class="muted">Rodada ${x.round}</span> <span class="el">${esc(x.theme)}</span> <b class="${x.lost ? "bad" : "ok"}">${x.flash ? "⚡ " : ""}${x.lost ? `−${fmtL(x.lost)} ${x.lost > 1 ? "vidas" : "vida"}` : "Perfeita"}</b></div>`).join("")}</div></div><div class="row">${again}</div>`;
+      ${awardsHTML()}<div class="card col"><h3>Rodadas</h3><div class="hist big">${S.coop.hist.map(x => `<div><span class="muted">Rodada ${x.round}</span> <span class="el">${esc(x.theme)}</span> <b class="${x.lost ? "bad" : "ok"}">${x.flash ? "⚡ " : ""}${x.lost ? `−${fmtL(x.lost)} ${x.lost > 1 ? "vidas" : "vida"}` : "Perfeita"}</b></div>`).join("")}</div></div>${again}`;
+  }
+  if (duo()) {
+    const tp = S.teamPts || [], rk = S.teams.map((t, i) => i).sort((a, b) => tp[b] - tp[a]), top = rk.slice(0, 3), ord = [1, 0, 2].filter(i => top[i] != null);
+    return `<section class="endhero"><span class="kick">Resultado final · Duplas</span><h1>${esc(teamName(rk[0]))} ${rk[1] != null && tp[rk[1]] === tp[rk[0]] ? "empataram no topo" : "venceram!"}</h1><p>${tierMode() ? "Tier List" : "Escala"} em duplas · ${S.settings.rounds} rodadas</p>
+      <div class="podium">${ord.map(i => { const ti = top[i], col = pl(S.teams[ti][0]).color; return `<div class="pd p${i + 1}" style="--c:${col}"><span class="avs2">${S.teams[ti].map(pid => avatar(pl(pid))).join("")}</span><b>${esc(teamName(ti))}</b><span class="num">${tp[ti]} ${plural(tp[ti], "pt", "pts")}</span><i>${i + 1}º</i></div>`; }).join("")}</div></section>
+      ${awardsHTML()}<div class="card col"><h3>Classificação</h3><div class="board">${rk.map((ti, k) => `<div class="${ti === myTeam() ? "mine" : ""}"><span class="pos num">${k + 1}</span>${teamTag(ti)}<span class="spacer"></span><b class="num">${tp[ti]}</b></div>`).join("")}</div></div>${again}`;
   }
   const rk = S.players.slice().sort((a, b) => b.pts - a.pts), top = rk.slice(0, 3), ord = [1, 0, 2].filter(i => top[i]);
   return `<section class="endhero"><span class="kick">Resultado final</span><h1>${esc(rk[0].name)} ${rk[1] && rk[1].pts === rk[0].pts ? "e cia. empataram" : "venceu!"}</h1><p>${tierMode() ? "Tier List individual" : "Escala individual"} · ${S.settings.rounds} rodadas</p>
-    <div class="podium">${ord.map(i => { const p = top[i]; return `<div class="pd p${i + 1}" style="--c:${p.color}"><span class="av">${esc(p.av || p.name[0].toUpperCase())}</span><b>${esc(p.name)}</b><span class="num">${p.pts} ${plural(p.pts, "pt", "pts")}</span><i>${i + 1}º</i></div>`; }).join("")}</div></section>
-    <div class="card col"><h3>Classificação</h3><div class="board">${rk.map((p, i) => `<div class="${p.pid === MYPID ? "mine" : ""}"><span class="pos num">${i + 1}</span>${tag(p.pid)}<span class="spacer"></span><b class="num">${p.pts}</b></div>`).join("")}</div></div><div class="row">${again}</div>`;
+    <div class="podium">${ord.map(i => { const p = top[i]; return `<div class="pd p${i + 1}" style="--c:${p.color}">${avatar(p, true)}<b>${esc(p.name)}</b><span class="num">${p.pts} ${plural(p.pts, "pt", "pts")}</span><i>${i + 1}º</i></div>`; }).join("")}</div></section>
+    ${awardsHTML()}<div class="card col"><h3>Classificação</h3><div class="board">${rk.map((p, i) => `<div class="${p.pid === MYPID ? "mine" : ""}"><span class="pos num">${i + 1}</span>${tag(p.pid)}<span class="spacer"></span><b class="num">${p.pts}</b></div>`).join("")}</div></div>${again}`;
+}
+async function saveResumo() {
+  try { await Promise.all(["900 60px 'Big Shoulders Display'", "800 30px Archivo"].map(f => document.fonts.load(f))); } catch (e) { }
+  const W = 1080, PAD = 60, D = "'Big Shoulders Display', 'Arial Narrow', sans-serif", B = "Archivo, system-ui, sans-serif", A = awards();
+  const lines = coop() ? [] : duo() ? S.teams.map((t, i) => ({ n: teamName(i), v: (S.teamPts || [])[i] || 0, c: pl(t[0]).color })).sort((a, b) => b.v - a.v) : S.players.map(p => ({ n: p.name, v: p.pts, c: p.color })).sort((a, b) => b.v - a.v);
+  const H = 330 + (coop() ? 120 : lines.length * 64 + 30) + A.length * 120 + 80;
+  const cv = document.createElement("canvas"); cv.width = W; cv.height = H; const g = cv.getContext("2d");
+  const bg = g.createLinearGradient(0, 0, W, H); bg.addColorStop(0, "#170b30"); bg.addColorStop(1, "#05020c"); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  const gl = g.createRadialGradient(W / 2, 0, 0, W / 2, 0, 800); gl.addColorStop(0, "rgba(0,229,255,.22)"); gl.addColorStop(1, "rgba(0,229,255,0)"); g.fillStyle = gl; g.fillRect(0, 0, W, H);
+  let y = 80; const gr = g.createLinearGradient(PAD, 0, PAD + 260, 0); gr.addColorStop(0, "#00e5ff"); gr.addColorStop(1, "#ff2bd6"); g.fillStyle = gr; g.font = `900 44px ${D}`; g.fillText("SINTONIA", PAD, y);
+  g.textAlign = "right"; g.fillStyle = "#cfd3ee"; g.font = `700 24px ${B}`; g.fillText(`${tierMode() ? "Tier List" : "Escala"} ${coop() ? "cooperativa" : duo() ? "em duplas" : "individual"} · ${S.round} ${S.round === 1 ? "rodada" : "rodadas"}`, W - PAD, y); g.textAlign = "left";
+  y += 110; g.fillStyle = "#fff"; g.font = `900 92px ${D}`;
+  const title = coop() ? (S.won ? "VOCÊS ESTÃO EM SINTONIA!" : "PERDERAM A SINTONIA") : (lines[0].n + (duo() ? " VENCERAM!" : " VENCEU!")).toUpperCase();
+  wrapText(g, title, W - PAD * 2).slice(0, 2).forEach((l, k) => g.fillText(l, PAD, y + k * 86)); y += 120;
+  if (coop()) { g.font = `800 34px ${B}`; g.fillStyle = S.won ? "#19c37d" : "#ff8a98"; g.fillText(`${S.coop.perfect} ${S.coop.perfect === 1 ? "rodada perfeita" : "rodadas perfeitas"} · ${fmtL(Math.max(0, S.coop.lives))} ${S.coop.lives > 1 ? "vidas" : "vida"} no fim`, PAD, y); y += 90; }
+  else lines.forEach((l, k) => { g.fillStyle = k === 0 ? "rgba(255,210,63,.16)" : "rgba(255,255,255,.05)"; rr(g, PAD, y, W - PAD * 2, 54, 12); g.fill(); g.fillStyle = "#8d9bb4"; g.font = `900 30px ${D}`; g.fillText(`${k + 1}º`, PAD + 18, y + 38); g.fillStyle = l.c; g.font = `800 28px ${B}`; g.fillText(l.n, PAD + 80, y + 37); g.textAlign = "right"; g.fillStyle = "#fff"; g.font = `900 34px ${D}`; g.fillText(`${l.v} ${l.v === 1 ? "pt" : "pts"}`, W - PAD - 18, y + 39); g.textAlign = "left"; y += 64; });
+  y += 20;
+  A.forEach(a => { g.fillStyle = "rgba(255,255,255,.05)"; rr(g, PAD, y, W - PAD * 2, 104, 16); g.fill(); g.fillStyle = "#fff"; g.font = `48px ${B}`; g.fillText(a.ic, PAD + 22, y + 68); g.fillStyle = "#8d9bb4"; g.font = `700 20px ${B}`; g.fillText(a.t.toUpperCase(), PAD + 100, y + 34); g.fillStyle = a.c || "#00e5ff"; g.font = `900 36px ${D}`; g.fillText(a.who, PAD + 100, y + 70); g.fillStyle = "#cfd3ee"; g.font = `600 20px ${B}`; g.fillText(wrapText(g, a.d, W - PAD * 2 - 120)[0], PAD + 100, y + 94); y += 120; });
+  g.fillStyle = "#8d9bb4"; g.font = `600 22px ${B}`; g.fillText(location.host || "sintonia", PAD, H - 40);
+  cv.toBlob(async blob => { const name = "sintonia-resumo.png", file = new File([blob], name, { type: "image/png" }); if (isMobile() && navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: "Sintonia" }); return; } catch (e) { } } const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); toast("Imagem salva! 📸"); }, "image/png");
 }
 
 /* ---------- como funciona ---------- */
@@ -477,8 +670,9 @@ function rulesModal() {
   <p><b>Individual:</b> cada um monta em segredo a sua ordem das cartas dos outros. Posição exata +2, errou por uma +1. Se a maioria acertar a posição exata da sua carta, você ganha +2 por responder bem.</p>
   <h3>🏆 Tier List</h3><ul><li>Cada jogador recebe um tier secreto: S, A, B, C, D ou F. Pode repetir.</li><li>Cada um responde algo do tema que combine com o seu tier.</li><li>As cartas são julgadas uma por vez. Todo mundo vota no tier, menos o dono da carta.</li><li>A carta vai para o tier mais votado. Empate: vale o tier mais perto da média dos votos.</li><li>Votou no tier real: +2 (vizinho: +1). Sua carta ficou no seu tier real: +3 (vizinho: +1).</li></ul>
   <p><b>Tier List cooperativa:</b> o grupo monta junto uma tier list só, arrastando as cartas (ninguém mexe na própria). A revelação vai do F ao S. Tier certo não custa nada, errar por um tier custa ½ vida, errar por mais custa 1 vida. Rodada perfeita devolve uma vida.</p>
+  <h3>👥 Duplas (telepatia)</h3><ul><li>Os jogadores são sorteados em duplas (com número ímpar, uma vira trio). O anfitrião pode trocar antes de começar.</li><li>Em cada rodada, um da dupla recebe o número (ou tier) e dá uma dica sobre o tema. O parceiro lê a dica e chuta. Os papéis trocam a cada rodada.</li><li>Escala: até 2 de diferença vale 5 pontos, até 6 vale 4, até 12 vale 3, até 20 vale 2 e até 30 vale 1. Tier List: tier exato 3, vizinho 1.</li></ul>
   <h3>⚡ Rodada relâmpago</h3><ul><li>De vez em quando, a partir da 2ª rodada, cai uma rodada surpresa: 35 s para responder e para ordenar (15 s por voto), chat fechado.</li><li>No cooperativo, rodada perfeita vale +2 vidas. No individual, os pontos valem em dobro.</li></ul>
-  <h3>👥 Temas da turma</h3><ul><li>O anfitrião escolhe um nome de turma na sala de espera. Todo tema escrito durante a partida fica guardado nesse banco e entra no sorteio das próximas partidas de quem usar o mesmo nome.</li></ul>
+  <h3 class="icb">${ic("users")} Temas da turma</h3><ul><li>O anfitrião escolhe um nome de turma na sala de espera. Todo tema escrito durante a partida fica guardado nesse banco e entra no sorteio das próximas partidas de quem usar o mesmo nome.</li></ul>
   <h3>🎥 Modo streamer e 📸 imagem</h3><ul><li>O modo streamer esconde o código da sala e as suas cartas (tem um botão para espiar por 3 s).</li><li>No fim de cada rodada dá para salvar uma imagem com a escala ou a tier list para mandar no grupo.</li></ul>
   <h3>Dicas</h3><ul><li>Joguem em call: a graça é discutir. O app guarda as respostas e monta a lista.</li><li>O anfitrião pode sortear outro tema ou escrever um tema próprio na hora.</li><li>“Cartas por jogador 1 → 2”: na segunda metade da partida cada um recebe 2 cartas.</li></ul></div></div>`;
 }
@@ -495,6 +689,7 @@ setInterval(() => {
 
 /* ---------- cliques ---------- */
 document.addEventListener("click", e => {
+  if (Date.now() - (UI.justDragged || 0) < 350) { e.preventDefault(); return; }
   const el = e.target.closest("[data-a]"); if (!el) return;
   const stop = e.target.closest("[data-stop]"); if (stop && el.contains(stop) && el !== stop) return;
   const a = el.dataset.a, k = el.dataset.k;
@@ -502,7 +697,7 @@ document.addEventListener("click", e => {
   e.preventDefault();
   switch (a) {
     case "home": if (!S) window.scrollTo(0, 0); break;
-    case "rules": UI.rules = true; render(); break;
+    case "rules": UI.rules = true; UI.menu = false; render(); break;
     case "rulesclose": UI.rules = false; render(); break;
     case "av": store("sin_av", store("sin_av") === k ? null : k); render(); break;
     case "create": case "join": case "rejoin": {
@@ -534,9 +729,22 @@ document.addEventListener("click", e => {
     case "mv": { if (!me()) return; const L = coop() ? S.order : S.priv[MYPID]; const i = L.indexOf(k); UI.sel = null; moveTo(k, Math.max(0, Math.min(L.length - 1, i + +el.dataset.d))); break; }
     case "revnext": act({ t: "revnext" }); break;
     case "revall": act({ t: "revall" }); break;
+    case "theme": { const i = THEMES.findIndex(t => t[0] === UI.theme); UI.theme = THEMES[(i + 1) % THEMES.length][0]; store("sin_theme", UI.theme); toast("Visual: " + THEMES.find(t => t[0] === UI.theme)[1]); render(); break; }
+    case "qr": UI.qr = true; render(); break;
+    case "menu": UI.menu = !UI.menu; render(); break;
+    case "menuclose": UI.menu = false; render(); break;
+    case "qrclose": UI.qr = false; render(); break;
+    case "drawer": UI.drawer = UI.drawer === k ? null : k; if (UI.drawer === "chat") UI.chatSeen = (S.chat || []).length; render(); if (UI.drawer === "chat") { const m = document.querySelector(".sheet2 .msgs"); if (m) m.scrollTop = m.scrollHeight; } break;
+    case "drawerclose": UI.drawer = null; render(); break;
+    case "teamsShuffle": act({ t: "teamsShuffle" }); UI.swapSel = null; break;
+    case "tswap": if (!UI.swapSel) { UI.swapSel = k; render(); } else if (UI.swapSel === k) { UI.swapSel = null; render(); } else { act({ t: "teamSwap", a: UI.swapSel, b: k }); UI.swapSel = null; } break;
+    case "guesst": act({ t: "guess", v: +k }); S.guess = S.guess || {}; S.guess[MYPID] = +k; render(); break;
+    case "guessn": act({ t: "guess", v: UI.gv }); S.guess = S.guess || {}; S.guess[MYPID] = UI.gv; render(); break;
+    case "gstep": UI.gv = Math.max(1, Math.min(100, UI.gv + +k)); render(); break;
     case "streamer": UI.streamer = !UI.streamer; store("sin_streamer", UI.streamer ? "1" : null); toast(UI.streamer ? "Modo streamer ligado: código da sala e suas cartas escondidos." : "Modo streamer desligado."); render(); break;
     case "peek": UI.peek = Date.now(); render(); setTimeout(render, 3100); break;
     case "saveimg": saveImage(); break;
+    case "saveresumo": saveResumo(); break;
     case "tsel": if (!me()) return; UI.sel = UI.sel === k ? null : k; render(); break;
     case "tput": { if (!me() || !UI.sel) return; const id = UI.sel; UI.sel = null; act({ t: "tplace", id, tier: +k }); S.place[id] = +k < 0 ? null : +k; S.lastMove = { id, t: now() }; render(); break; }
     case "turma": { const v = ($("#turma").value || "").trim(); store("sin_turma", v || null); act({ t: "turma", name: v }); toast(v ? "Carregando os temas da turma " + v + "..." : "Turma removida."); break; }
@@ -549,7 +757,8 @@ document.addEventListener("click", e => {
     case "again": act({ t: "again" }); break;
   }
 });
-document.addEventListener("input", e => { const d = e.target.dataset && e.target.dataset.draft; if (d) UI.draft[d] = e.target.value; if (e.target.id === "nm") UI.name = e.target.value; });
+document.addEventListener("input", e => {
+  if (e.target.id === "gv") { UI.gv = +e.target.value; const b = $("#gvshow"); if (b) { b.textContent = UI.gv; b.parentElement.style.setProperty("--k", numCol(UI.gv)); } e.target.style.setProperty("--p", UI.gv + "%"); const bt = document.querySelector("[data-a=guessn]"); if (bt) bt.textContent = "Chutar " + UI.gv; return; } const d = e.target.dataset && e.target.dataset.draft; if (d) UI.draft[d] = e.target.value; if (e.target.id === "nm") UI.name = e.target.value; });
 document.addEventListener("keydown", e => {
   if (e.key === "Escape" && UI.rules) { UI.rules = false; render(); return; }
   if (e.key !== "Enter") return;

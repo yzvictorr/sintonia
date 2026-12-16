@@ -23,6 +23,9 @@ function game(mode, play, n, cards) {
       S.cards.forEach((c, i) => { const by = S.players.find(p => p.pid !== c.pid).pid; h({ t: "tplace", id: c.id, tier: i % 3 ? c.v : (c.v + 1) % 6 }, by); });
       ok(!h({ t: "tplace", id: S.cards[0].id, tier: 0 }, S.cards[0].pid), "dono mexeu na própria carta");
       S.players.forEach(p => h({ t: "ready", v: 1 }, p.pid));
+    } else if (S.phase === "guess") {
+      const v = E.view(S, "p1"); ok(Object.keys(v.guess).every(k => k === "p1"), "chute vazou");
+      S.cards.forEach(c => S.teams[c.team].filter(x => x !== c.pid).forEach((pid, i) => h({ t: "guess", v: mode === "tier" ? (c.v + i) % 6 : Math.min(100, c.v + i * 7) }, pid)));
     } else if (S.phase === "tvote") {
       const c = S.cards.find(c => c.id === S.tier.queue[S.tier.cur]); S.players.forEach((p, i) => { if (p.pid !== c.pid) h({ t: "vote", v: i % 2 ? c.v : 5 }, p.pid); });
     } else if (S.phase === "reveal" && S.revN < S.res.order.length) {
@@ -37,6 +40,9 @@ function game(mode, play, n, cards) {
 let S = game("escala", "coop", 5, 1); console.log("coop:", S.won ? "venceu" : "perdeu", "vidas", S.coop.lives, S.coop.hist.map(h => h.lost).join(","));
 S = game("escala", "solo", 6, "up"); console.log("solo:", S.players.map(p => p.name + " " + p.pts).join(" | "));
 S = game("tier", "coop", 7, 1); console.log("tier coop:", S.won ? "venceu" : "perdeu", "vidas", S.coop.lives, S.coop.hist.map(h => h.lost + (h.flash ? "⚡" : "")).join(","));
+S = game("escala", "duplas", 7, 1); console.log("duplas escala:", S.teams.map((t, i) => t.map(p => S.players.find(x => x.pid === p).name).join("+") + "=" + S.teamPts[i]).join(" | "), "| blefe:", S.blefe && S.blefe.detail);
+S = game("tier", "duplas", 4, 1); console.log("duplas tier:", S.teamPts.join(","), "| stats:", JSON.stringify(S.stats));
 S = game("tier", "solo", 7, 1); console.log("tier:", S.players.map(p => p.name + " " + p.pts).join(" | "));
 for (let n = 1; n <= 24; n++) { const d = E.dealTiers(n); ok(d.length === n, "tiers"); }
+console.log("polêmica:", S.contro && S.contro.ans, "| blefe:", S.blefe && S.blefe.detail);
 console.log("temas:", ALL_THEMES, "| tudo certo");

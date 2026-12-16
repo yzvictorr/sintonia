@@ -2,7 +2,7 @@
 
 Jogo de temas para jogar online com os amigos, cada um no próprio celular. 562 temas em 25 categorias.
 
-Jogue em: https://sintonia-brown.vercel.app
+Jogue em: https://sintoniajogo.vercel.app
 
 ## Modos
 - **Escala** (inspirado no Ito): cada um recebe um número secreto de 1 a 100 (sem repetir), responde algo do tema que combine com o número e o grupo monta a lista com o maior no topo e o menor na base.
@@ -11,6 +11,7 @@ Jogue em: https://sintonia-brown.vercel.app
 - **Tier List**: cada um recebe um tier secreto (S, A, B, C, D ou F, pode repetir) e responde algo do tema que combine com ele.
   - *Cooperativo*: o grupo monta junto uma tier list só, arrastando as cartas (ninguém mexe na própria). A revelação vai do F ao S, uma carta por vez. Tier certo não custa nada, errar por um tier custa ½ vida, errar por mais custa 1 vida; rodada perfeita devolve uma vida.
   - *Individual*: as cartas são votadas uma a uma (o dono não vota) e vão para o tier mais votado. Empate: o tier mais perto da média dos votos. Votou no tier real +2 (vizinho +1); sua carta no seu tier real +3 (vizinho +1).
+- **Duplas (telepatia)**, nos dois modos: os jogadores são sorteados em duplas (com número ímpar, uma vira trio) e o anfitrião pode trocar antes de começar. Em cada rodada um da dupla recebe o número ou o tier e dá uma dica; o parceiro lê a dica e chuta. Os papéis trocam a cada rodada. Escala: até 2 de diferença vale 5 pontos, até 6 vale 4, até 12 vale 3, até 20 vale 2 e até 30 vale 1. Tier List: tier exato 3, vizinho 1.
 
 O anfitrião escolhe modo, rodadas, cartas por jogador (1, 2 ou 1 → 2), vidas, tempos e categorias. Durante a partida pode sortear outro tema ou escrever um tema próprio.
 
@@ -18,7 +19,11 @@ O anfitrião escolhe modo, rodadas, cartas por jogador (1, 2 ou 1 → 2), vidas,
 - **⚡ Rodada relâmpago**: a partir da 2ª rodada, de vez em quando cai uma rodada surpresa com 35 s para responder e para ordenar (15 s por voto) e chat fechado. No cooperativo, rodada perfeita vale +2 vidas; no individual, pontos em dobro.
 - **👥 Temas da turma**: o anfitrião escolhe um nome de turma. Todo tema escrito durante a partida fica guardado nesse banco e entra no sorteio das próximas partidas.
 - **📸 Imagem da rodada**: no fim de cada rodada dá para salvar uma imagem com a escala ou a tier list para mandar no grupo.
+- **🏆 Resumo da partida**: no fim, prêmios automáticos (campeão, mais em sintonia, carta que mais enganou, mais polêmica e mais rápido) e uma imagem do resumo para mandar no grupo.
 - **🎥 Modo streamer**: esconde o código da sala e as suas cartas, com um botão para espiar por 3 s.
 
 ## Categorias
 Futebol, Kings League, Outros esportes, Comidas, Bebidas, Lugares e viagens, Brasil, Profissões, Objetos, Animais, Filmes e séries, Música, Games, Internet, Famosos, Escola e faculdade, Dia a dia, Relacionamentos, Tecnologia, Carros e transporte, Marcas e lojas, Fantasia e poderes, Datas e festas, E se... e Medos e vergonhas.
+
+## Visual
+Três temas (Neon, Papel e Estádio), cartas com brilho holográfico, mesa com os jogadores mostrando quem já respondeu, arrastar as cartas com o dedo ou o mouse, QR code da sala e, no celular, botão principal fixo embaixo com o placar e o chat numa gaveta.
