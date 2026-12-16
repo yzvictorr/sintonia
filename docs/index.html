@@ -1,0 +1,2101 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sintonia</title>
+<meta name="description" content="Sintonia: jogo de temas para jogar online com os amigos. Modo Escala (estilo Ito, números de 1 a 100) e modo Tier List (S a F, com votação).">
+<meta property="og:title" content="Sintonia"><meta property="og:description" content="Pense no número. Entre na sintonia. Jogo de temas online com os amigos.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20120%20120%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%221%22%20x2%3D%221%22%20y2%3D%220%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%2300e5ff%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23ff2bd6%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20x%3D%228%22%20y%3D%228%22%20width%3D%22104%22%20height%3D%22104%22%20rx%3D%2228%22%20fill%3D%22%23110a22%22%20stroke%3D%22url%28%23g%29%22%20stroke-width%3D%225%22/%3E%3Cpath%20d%3D%22M28%2078a32%2032%200%200%201%2064%200%22%20fill%3D%22none%22%20stroke%3D%22url%28%23g%29%22%20stroke-width%3D%2210%22%20stroke-linecap%3D%22round%22%20stroke-dasharray%3D%222%209.5%22/%3E%3Cpath%20d%3D%22M60%2078%20L80%2052%22%20stroke%3D%22%23fff%22%20stroke-width%3D%225%22%20stroke-linecap%3D%22round%22/%3E%3Ccircle%20cx%3D%2260%22%20cy%3D%2278%22%20r%3D%227%22%20fill%3D%22%23fff%22/%3E%3Cpath%20d%3D%22M30%2096q7.5-8%2015%200t15%200%2015%200%2015%200%22%20fill%3D%22none%22%20stroke%3D%22url%28%23g%29%22%20stroke-width%3D%224%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E">
+<meta name="theme-color" content="#06030d">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=Big+Shoulders+Display:wght@700;800;900&display=swap" rel="stylesheet">
+<style>:root{
+  /* noite de estádio: azul-noite, gramado, refletores; ouro/prata/bronze das prateleiras; veterano/auge/promessa */
+  --bg:#060a12;--bg2:#0b1220;--surface:#0f1726;--surface2:#152036;--line:#21304a;--ink:#eef3fb;--muted:#8d9bb4;
+  --gold:#f7c948;--gold-ink:#1d1504;--silver:#cfd8e6;--bronze:#d9925a;--pitch:#19c37d;--red:#ff4d61;--blue:#3fa9f5;--violet:#a98bff;
+  --vet:#ff9a3c;--auge:#3fa9f5;--prom:#2fd47e;
+  --display:"Big Shoulders Display","Oswald","Arial Narrow",sans-serif;--body:"Archivo",system-ui,-apple-system,"Segoe UI",sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.45;overflow-x:clip}
+body{min-height:100vh;background:
+  radial-gradient(900px 420px at 12% -120px,rgba(63,169,245,.18),transparent 70%),
+  radial-gradient(900px 420px at 88% -120px,rgba(25,195,125,.14),transparent 70%),
+  linear-gradient(180deg,#081022 0,var(--bg) 520px)}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+img{display:block}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+h1,h2,h3,h4{font-family:var(--display);text-transform:uppercase;letter-spacing:.015em;margin:0;line-height:.95}
+.num{font-family:var(--display);font-variant-numeric:tabular-nums}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px 80px}
+.muted{color:var(--muted)} .small{font-size:13px} .ok{color:var(--pitch)} .bad{color:var(--red)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap} .col{display:grid;gap:12px} .spacer{flex:1}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.side{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:18px;align-items:start}
+@media (max-width:960px){.side{grid-template-columns:1fr}}
+@media (max-width:820px){.grid2,.grid3{grid-template-columns:1fr}}
+.top{position:sticky;top:0;z-index:40;background:rgba(6,10,18,.88);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;gap:12px;padding-top:10px;padding-bottom:10px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;cursor:pointer;font-family:var(--display);font-weight:900;font-size:24px;letter-spacing:.03em;text-transform:uppercase}
+.brand svg{width:34px;height:34px;flex:none}
+.brand b{color:var(--gold)}
+.steps{display:flex;gap:4px;flex-wrap:wrap}
+.steps span{font-size:12px;padding:4px 10px;border-radius:999px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.steps span.on{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
+.steps span.done{color:var(--pitch);border-color:rgba(25,195,125,.35)}
+@media (max-width:760px){.steps{display:none}}
+.chip{display:inline-flex;align-items:center;gap:8px;padding:5px 12px;border-radius:999px;border:1px solid var(--line);background:var(--surface);font-size:13px;white-space:nowrap}
+.chip b{font-family:var(--display);font-size:19px;color:var(--gold)}
+.btn{border:1px solid var(--line);background:var(--surface2);padding:10px 16px;border-radius:12px;font-weight:700;transition:transform .08s,background .15s,box-shadow .15s;min-height:44px}
+.btn:hover{background:#1c2a45}
+.btn:active{transform:translateY(1px)}
+.btn:disabled{opacity:.35;cursor:not-allowed}
+.btn.gold{background:linear-gradient(180deg,#ffd862,#f2b92e);color:var(--gold-ink);border-color:#f2b92e;box-shadow:0 6px 22px rgba(247,201,72,.25)}
+.btn.gold:hover{background:linear-gradient(180deg,#ffe17f,#f7c948)}
+.btn.green{background:rgba(25,195,125,.16);border-color:rgba(25,195,125,.55);color:#b8f5da}
+.btn.red{background:rgba(255,77,97,.14);border-color:rgba(255,77,97,.55);color:#ffc0c8}
+.btn.ghost{background:transparent}
+.btn.sm{padding:6px 11px;font-size:13px;border-radius:9px;min-height:34px}
+.btn.big{padding:15px 22px;font-size:17px;border-radius:14px}
+.card{background:linear-gradient(180deg,var(--surface),#0d1422);border:1px solid var(--line);border-radius:18px;padding:16px}
+.sec{display:flex;align-items:baseline;gap:12px;margin:24px 0 12px;flex-wrap:wrap}
+.sec h2{font-size:clamp(28px,4vw,40px)}
+.sec .pill{align-self:center}
+.pill{font-size:12px;padding:4px 10px;border-radius:999px;background:var(--surface2);border:1px solid var(--line);color:#c8d3e6;white-space:nowrap}
+.pill.you{border-color:var(--gold);color:var(--gold)}
+label.f{display:grid;gap:5px;font-size:13px;color:var(--muted)}
+input[type=text],select{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;width:100%;font-size:16px;min-height:44px}
+input:focus,select:focus{border-color:var(--gold);outline:none}
+.err{color:var(--red);font-size:14px;min-height:1em}
+.flash{border:1px solid rgba(25,195,125,.5);background:rgba(25,195,125,.08);border-radius:14px;padding:12px 14px}
+.warn{border:1px solid rgba(255,77,97,.5);background:rgba(255,77,97,.08);border-radius:14px;padding:12px 14px}
+.clock{font-family:var(--display);font-size:30px;font-weight:900;color:var(--ink);min-width:2ch;text-align:right}
+.clock.hot{color:var(--red)}
+.crest{width:28px;height:28px;object-fit:contain;flex:none}
+.crest.lg{width:56px;height:56px}.crest.xl{width:96px;height:96px}
+.crestf{display:inline-grid;place-items:center;flex:none;width:28px;height:30px;clip-path:polygon(50% 100%,0 78%,0 0,100% 0,100% 78%);background:linear-gradient(135deg,var(--a) 0 55%,var(--b) 55%);font:900 10px var(--display);color:#fff;text-shadow:0 1px 2px #000}
+.crestf.lg{width:56px;height:60px;font-size:17px}.crestf.xl{width:96px;height:104px;font-size:28px}
+.club{display:inline-flex;align-items:center;gap:8px}
+.club > span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.flag{width:20px;height:14px;border-radius:2px;object-fit:cover;flex:none;box-shadow:0 0 0 1px rgba(255,255,255,.15)}
+/* carta de jogador (estilo FUT) */
+.pc{--t:var(--gold);position:relative;border-radius:22px;padding:12px 12px 14px;display:grid;gap:6px;align-content:start;overflow:hidden;isolation:isolate;
+  background:linear-gradient(160deg,color-mix(in srgb,var(--t) 38%,#101828) 0%,#0d1422 58%);border:1.5px solid color-mix(in srgb,var(--t) 70%,transparent);box-shadow:0 18px 40px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.08)}
+.pc::before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(120% 70% at 70% 0%,color-mix(in srgb,var(--t) 35%,transparent),transparent 60%)}
+.pc.prata{--t:var(--silver)} .pc.bronze{--t:var(--bronze)} .pc.olheiro{--t:var(--violet)} .pc.atual{--t:#7f8ca3} .pc.adicional{--t:var(--blue)}
+.pc.vet{--t:var(--vet)} .pc.auge{--t:var(--auge)} .pc.prom{--t:var(--prom)}
+.pc .head{display:flex;justify-content:space-between;align-items:center;gap:6px}
+.pc .shelf{font:800 13px var(--display);letter-spacing:.14em;text-transform:uppercase;color:var(--t)}
+.pc .shnum{font:900 30px var(--display);opacity:.35;line-height:.8}
+.pc .mid{display:grid;grid-template-columns:auto 1fr;align-items:end;gap:4px;min-height:132px}
+.pc .stat{display:grid;gap:2px;justify-items:center;align-self:start;padding-top:4px}
+.pc .ovr{font:900 54px/0.82 var(--display);color:var(--t)}
+.pc .pos{font:800 17px var(--display);letter-spacing:.06em}
+.pc .stat .crest,.pc .stat .crestf{margin-top:4px}
+.pc .photo{justify-self:end;width:min(130px,100%);aspect-ratio:3/4;object-fit:cover;object-position:top;border-radius:14px;-webkit-mask-image:linear-gradient(180deg,#000 72%,transparent);mask-image:linear-gradient(180deg,#000 72%,transparent);background:rgba(255,255,255,.04)}
+.pc .nm{font:900 23px/0.95 var(--display);text-transform:uppercase;word-break:break-word}
+.pc .meta{font-size:12.5px;color:#c9d4e6;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.pc .bars{display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:11px;color:var(--muted)}
+.pc .bars b{display:block;font:800 17px var(--display);color:var(--ink)}
+.pc .price{font:900 30px var(--display);margin-top:2px}
+.pc .price small{font:600 12px var(--body);color:var(--muted);margin-left:6px}
+.pc.sel{outline:3px solid var(--t);outline-offset:2px}
+.pc.dim{opacity:.38;filter:saturate(.5)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
+.cards.three{grid-template-columns:repeat(auto-fill,minmax(205px,1fr))}
+@media (max-width:700px){.cards.three{grid-template-columns:1fr}}
+.silh{display:grid;place-items:end center;background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.01))}
+.silh svg{width:70%;opacity:.35}
+/* cartas do draft */
+.deck{display:flex;gap:10px;flex-wrap:wrap}
+.fd{--k:var(--gold);position:relative;width:92px;height:128px;border-radius:14px;border:1.5px solid color-mix(in srgb,var(--k) 70%,transparent);
+  background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--k) 16%,#0b1220) 0 9px,color-mix(in srgb,var(--k) 8%,#0b1220) 9px 18px);
+  display:grid;place-items:center;font:900 40px var(--display);color:var(--k);transition:transform .18s,box-shadow .18s;box-shadow:0 10px 24px rgba(0,0,0,.4)}
+.fd::after{content:"";position:absolute;inset:7px;border-radius:9px;border:1px dashed color-mix(in srgb,var(--k) 45%,transparent);pointer-events:none}
+.fd:hover:not(:disabled){transform:translateY(-6px) rotate(-2deg);box-shadow:0 18px 34px rgba(0,0,0,.5)}
+.fd:disabled{cursor:default}
+.fd.taken{opacity:.32;filter:grayscale(.6)}
+.fd.fin{--k:var(--pitch)} .fd.cor{--k:var(--violet)} .fd.uni{--k:var(--blue)} .fd.pres{--k:var(--gold)}
+.fd .who{position:absolute;bottom:6px;left:6px;right:6px;font:700 10px var(--body);color:#081022;text-align:center;background:var(--c);border-radius:6px;padding:2px;z-index:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.face{--k:var(--gold);border-radius:16px;padding:14px;background:linear-gradient(160deg,color-mix(in srgb,var(--k) 22%,#101828),#0d1422);border:1.5px solid color-mix(in srgb,var(--k) 60%,transparent);display:grid;gap:6px;animation:flip .45s ease-out}
+.face b{font:900 19px var(--display);text-transform:uppercase;letter-spacing:.03em;color:var(--k)}
+.face.fin{--k:var(--pitch)} .face.fin.neg{--k:var(--red)} .face.cor{--k:var(--violet)} .face.uni{--k:var(--blue)}
+.face.ok{box-shadow:inset 5px 0 0 var(--pitch)} .face.fail{box-shadow:inset 5px 0 0 var(--red)}
+.face .amt{font:900 34px var(--display)}
+@keyframes flip{from{transform:rotateY(90deg);opacity:0}to{transform:none;opacity:1}}
+.order{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.order span{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;border:1px solid var(--line);background:var(--surface);font-size:13px}
+.order span.now{background:var(--c);color:#081022;font-weight:800;border-color:var(--c)}
+.order span i{font-style:normal;font:800 14px var(--display);opacity:.6}
+.mgrs{display:grid;gap:8px}
+.mgr{border:1px solid var(--line);border-left:4px solid var(--c);border-radius:14px;padding:10px 12px;background:var(--surface);display:grid;gap:4px}
+.mgr.me{box-shadow:0 0 0 1px var(--c) inset,0 0 24px color-mix(in srgb,var(--c) 18%,transparent)}
+.mgr .t{display:flex;gap:8px;align-items:center;justify-content:space-between;font-weight:700}
+.mgr .money{font:900 22px var(--display);color:var(--gold);white-space:nowrap}
+.st{font-size:12px;color:var(--muted)} .st.on{color:var(--pitch)}
+.tagw{display:inline-flex;align-items:center;gap:6px;font-size:12px;padding:2px 9px;border-radius:999px;background:rgba(0,0,0,.3);border:1px solid var(--c)}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--c);display:inline-block}
+/* campinho 4-3-3 */
+.pitchbox{position:relative;aspect-ratio:3/4;border-radius:16px;overflow:hidden;background:repeating-linear-gradient(180deg,#0f7a4c 0 9%,#0c6b42 9% 18%);border:1px solid #1f8a5a}
+.pitchbox .lines{position:absolute;inset:4%;border:2px solid rgba(255,255,255,.3);border-radius:4px}
+.pitchbox .half{position:absolute;left:4%;right:4%;top:50%;border-top:2px solid rgba(255,255,255,.3)}
+.pitchbox .circ{position:absolute;left:50%;top:50%;width:26%;aspect-ratio:1;border:2px solid rgba(255,255,255,.3);border-radius:50%;transform:translate(-50%,-50%)}
+.pitchbox .box{position:absolute;left:28%;right:28%;bottom:4%;height:13%;border:2px solid rgba(255,255,255,.3);border-bottom:0}
+.pitchbox .box.t{top:4%;bottom:auto;border:2px solid rgba(255,255,255,.3);border-top:0}
+.pp{position:absolute;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:2px;width:23%;z-index:2}
+.pp > img,.pp > .silh{width:44px;height:44px;border-radius:50%;object-fit:cover;object-position:top;border:2px solid #fff;background:#0b1220}
+.pp .o{position:absolute;top:-6px;right:6%;font:900 13px var(--display);background:#081022;color:var(--gold);border-radius:6px;padding:0 4px;border:1px solid rgba(247,201,72,.5)}
+.pp .n{font:700 10.5px var(--body);background:rgba(4,10,20,.8);padding:1px 6px;border-radius:6px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pp.new > img,.pp.new > .silh{border-color:var(--gold);box-shadow:0 0 0 3px rgba(247,201,72,.4)}
+.tbl{width:100%;border-collapse:collapse;font-size:14px}
+.tbl th{text-align:left;font-weight:700;color:var(--muted);font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;padding:8px 6px;border-bottom:1px solid var(--line);position:sticky;top:0;background:#0e1626;z-index:1}
+.tbl td{padding:7px 6px;border-bottom:1px solid #18233a;vertical-align:middle}
+.tbl td.n{text-align:right;font-variant-numeric:tabular-nums}
+.tbl tr.hum td{background:color-mix(in srgb,var(--c) 15%,transparent)}
+.tbl tr.hidden td{filter:blur(6px);opacity:.45}
+.tbl tr.z1 td:first-child{box-shadow:inset 4px 0 0 var(--blue)} .tbl tr.z2 td:first-child{box-shadow:inset 4px 0 0 var(--vet)} .tbl tr.z3 td:first-child{box-shadow:inset 4px 0 0 var(--pitch)} .tbl tr.zr td:first-child{box-shadow:inset 4px 0 0 var(--red)}
+.o{font:900 19px var(--display);color:var(--gold)}
+.scroll{max-height:560px;overflow:auto;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+.posb{display:inline-block;min-width:36px;text-align:center;font-size:11px;font-weight:800;padding:2px 6px;border-radius:6px;background:var(--surface2);border:1px solid var(--line)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0}
+.tabs button{border:1px solid var(--line);background:transparent;padding:8px 14px;border-radius:999px;font-weight:700;font-size:14px;min-height:38px}
+.tabs button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.log{font-size:13px;color:#c7d0e0;display:grid;gap:4px;max-height:240px;overflow:auto}
+.log .big{color:var(--ink);font-weight:700} .log .cor{color:#d2c3ff} .log .auc{color:#ffd88a} .log .buy{color:#bff3d6} .log .sell{color:#ffc2c9} .log .pres{color:#ffe7a3}
+.ko{display:flex;gap:12px;overflow:auto;padding-bottom:6px}
+.ko .rd{display:grid;gap:8px;min-width:220px;align-content:start}
+.ko .tie{border:1px solid var(--line);border-radius:12px;padding:8px 10px;background:var(--surface2);font-size:13px;display:grid;gap:4px}
+.ko .tie .w{font-weight:800} .ko .tie .l{opacity:.5}
+.big-n{font:900 48px/0.9 var(--display)}
+.trophy{display:inline-flex;align-items:center;gap:6px;padding:4px 11px;border-radius:999px;background:rgba(247,201,72,.12);border:1px solid rgba(247,201,72,.4);color:#f9dd8e;font-size:13px;font-weight:600}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--surface2);border:1px solid var(--line);padding:11px 18px;border-radius:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:60;max-width:90vw}
+.toast.on{opacity:1}
+.chat .msgs{max-height:200px;overflow:auto;font-size:13px;display:grid;gap:3px}
+.reveal-row{animation:pop .4s ease-out}
+@keyframes pop{from{transform:translateY(8px);opacity:0}to{transform:none;opacity:1}}
+.hero{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:26px;align-items:center;padding:30px 0 10px}
+@media (max-width:900px){.hero{grid-template-columns:1fr}}
+.hero h1{font-size:clamp(52px,7.2vw,98px);font-weight:900;line-height:.82}
+.hero h1 b{color:var(--gold)}
+.hero p{color:#c9d3e6;max-width:58ch;margin:14px 0 0;font-size:16.5px}
+.fan{position:relative;height:400px}
+.fan .pc{position:absolute;width:220px;top:24px}
+.fan .pc:nth-child(1){left:0;transform:rotate(-9deg) translateY(30px)}
+.fan .pc:nth-child(2){left:calc(50% - 110px);z-index:2;top:0}
+.fan .pc:nth-child(3){right:0;transform:rotate(9deg) translateY(30px)}
+@media (max-width:560px){.fan{height:330px}.fan .pc{width:168px}.fan .pc:nth-child(2){left:calc(50% - 84px)}.fan .pc .photo{width:84px}.fan .pc .nm{font-size:18px}}
+.how{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:22px 0}
+.how div{border-radius:16px;padding:14px;background:var(--surface);border:1px solid var(--line);border-top:3px solid var(--c)}
+.how b{display:block;font:900 22px var(--display);text-transform:uppercase}
+.how span{font-size:13px;color:#c6d0e2}
+@media (max-width:860px){.how{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{border:1px solid var(--line);background:var(--bg2);border-radius:10px;padding:8px 12px;font-weight:700;font-size:13.5px;min-height:40px}
+.seg button.on{background:var(--gold);color:var(--gold-ink);border-color:var(--gold)}
+.seg button:disabled{cursor:default}
+.seg button:disabled:not(.on){opacity:.55}
+.clubgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(178px,1fr));gap:10px}
+.clubtile{display:grid;gap:8px;justify-items:center;text-align:center;padding:14px 10px;border-radius:16px;border:1px solid var(--line);background:var(--surface)}
+.clubtile.taken{border-color:var(--c);background:color-mix(in srgb,var(--c) 14%,var(--surface))}
+.clubtile b{font:900 19px var(--display);text-transform:uppercase;line-height:.95}
+.catcol{--k:var(--gold);border-radius:18px;padding:12px;border:1px solid var(--line);background:linear-gradient(180deg,color-mix(in srgb,var(--k) 14%,var(--surface)),var(--surface));display:grid;gap:10px;align-content:start;border-top:4px solid var(--k)}
+.catcol.vet{--k:var(--vet)} .catcol.auge{--k:var(--auge)} .catcol.prom{--k:var(--prom)}
+.catcol h3{font-size:28px;color:var(--k)}
+.mini{display:grid;grid-template-columns:44px 1fr auto;gap:10px;align-items:center;padding:8px;border-radius:12px;background:rgba(0,0,0,.25)}
+.mini > img,.mini > .silh{width:44px;height:52px;border-radius:8px;object-fit:cover;object-position:top}
+.mini b{font:900 16px var(--display);text-transform:uppercase;line-height:1}
+.mini .o{font-size:24px;color:var(--k,var(--gold))}
+.roundbar{display:flex;gap:4px;flex-wrap:wrap}
+.roundbar span{font:800 11px var(--body);padding:4px 8px;border-radius:8px;border:1px solid var(--line);color:var(--muted)}
+.roundbar span.done{color:var(--pitch);border-color:rgba(25,195,125,.4)}
+.roundbar span.now{background:var(--gold);color:var(--gold-ink);border-color:var(--gold)}
+.podium{display:grid;grid-template-columns:1fr 1.15fr 1fr;gap:12px;align-items:end}
+.podium > div{border-radius:18px 18px 6px 6px;padding:16px;text-align:center;display:grid;gap:8px;justify-items:center;background:linear-gradient(180deg,color-mix(in srgb,var(--c) 24%,var(--surface)),var(--surface));border:1px solid var(--line)}
+.podium .p1{min-height:260px}.podium .p2{min-height:210px}.podium .p3{min-height:180px}
+@media (max-width:600px){.podium{grid-template-columns:1fr}.podium > div{min-height:0!important}}
+.wheel{font:900 40px var(--display);color:var(--red)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* ===== faixa de cada fase (refletores do estádio) ===== */
+.banner{position:relative;overflow:hidden;border-radius:22px;padding:22px 22px 20px;margin:20px 0 14px;border:1px solid var(--line);
+  background:radial-gradient(500px 220px at 8% -40%,rgba(255,255,255,.16),transparent 70%),radial-gradient(500px 220px at 92% -40%,rgba(255,255,255,.12),transparent 70%),
+  linear-gradient(120deg,color-mix(in srgb,var(--bc,var(--blue)) 30%,#0b1424) 0%,#0b1220 55%,color-mix(in srgb,var(--bc2,var(--pitch)) 18%,#0b1220) 100%)}
+.banner::after{content:"";position:absolute;inset:auto -10% -60% -10%;height:120%;background:repeating-linear-gradient(90deg,rgba(255,255,255,.035) 0 60px,transparent 60px 120px);transform:perspective(400px) rotateX(60deg);pointer-events:none}
+.banner .kick{font:800 13px var(--display);letter-spacing:.2em;text-transform:uppercase;color:var(--gold)}
+.banner h2{font-size:clamp(34px,5.4vw,60px);margin:4px 0 6px}
+.banner p{margin:0;color:#c9d3e6;max-width:70ch}
+.banner .row{position:relative;z-index:1;margin-top:10px}
+.banner .wm{position:absolute;right:-20px;top:-30px;width:220px;opacity:.07;pointer-events:none}
+/* gerente com as cores do clube */
+.club-card{position:relative;overflow:hidden;border-radius:20px;padding:16px;border:1px solid var(--line);display:grid;gap:10px;
+  background:linear-gradient(150deg,color-mix(in srgb,var(--k1,#334) 35%,#0d1422) 0%,#0d1422 60%);box-shadow:0 18px 40px rgba(0,0,0,.35)}
+.club-card::before{content:"";position:absolute;left:0;right:0;top:0;height:5px;background:linear-gradient(90deg,var(--k1,#888),var(--k2,#ccc))}
+.club-card .wmc{position:absolute;right:-30px;bottom:-30px;width:170px;height:170px;opacity:.09;object-fit:contain;pointer-events:none}
+.club-card h3{font-size:28px}
+.gauge{height:8px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden}
+.gauge i{display:block;height:100%;background:linear-gradient(90deg,var(--pitch),var(--gold))}
+.avatar{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font:900 20px var(--display);color:#081022;background:var(--c);flex:none}
+/* mesa do draft */
+.felt{border-radius:24px;padding:18px;border:1px solid #1f4a36;background:radial-gradient(120% 90% at 50% 0%,#145c3e 0%,#0b3524 55%,#082419 100%);box-shadow:inset 0 0 60px rgba(0,0,0,.45)}
+.felt .deck{justify-content:center}
+/* manchetes */
+.news{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media (max-width:820px){.news{grid-template-columns:1fr}}
+.news div{border-radius:16px;padding:14px;background:#f3efe4;color:#16130c;display:grid;gap:4px}
+.news b{font:900 22px/1 var(--display);text-transform:uppercase}
+.news span{font-size:13px;color:#4b4437}
+.news i{font:800 11px var(--body);font-style:normal;letter-spacing:.12em;text-transform:uppercase;color:#a3241a}
+.scorers{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
+.scorer{display:grid;grid-template-columns:48px 1fr;gap:8px;align-items:center;padding:8px;border-radius:14px;background:var(--surface);border:1px solid var(--line)}
+.scorer img,.scorer .silh{width:48px;height:56px;border-radius:10px;object-fit:cover;object-position:top}
+.scorer b{font:900 26px var(--display);color:var(--gold)}
+/* títulos do jogador */
+.tits{display:flex;flex-wrap:wrap;gap:4px}
+.tit{font:800 10.5px var(--body);padding:2px 7px;border-radius:999px;background:rgba(247,201,72,.14);border:1px solid rgba(247,201,72,.45);color:#ffe39a;white-space:nowrap}
+.tit.wc{background:rgba(25,195,125,.14);border-color:rgba(25,195,125,.5);color:#b6f3d6}
+.tit.ucl{background:rgba(63,169,245,.16);border-color:rgba(63,169,245,.55);color:#bfe3ff}
+.turn{border:2px solid var(--gold);box-shadow:0 0 0 4px rgba(247,201,72,.15)}
+.sellq{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.sellq span{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:12px;border:1px solid var(--line);background:var(--surface);font-size:13px}
+.sellq span.now{border-color:var(--c);background:color-mix(in srgb,var(--c) 22%,var(--surface));font-weight:800}
+.sellq span.v{opacity:.75}
+/* ---- marcação das cartas no mercado ---- */
+.cmarks{display:flex;flex-wrap:wrap;gap:5px;margin:2px 0}
+.cmark{font-size:11.5px;font-weight:800;padding:3px 8px;border-radius:999px;line-height:1.2}
+.cmark.good{background:rgba(25,195,125,.18);color:#5ff0aa;border:1px solid rgba(25,195,125,.6)}
+.cmark.bad{background:rgba(255,77,97,.15);color:#ff8d9b;border:1px solid rgba(255,77,97,.55)}
+.pc.helps{box-shadow:0 0 0 2px rgba(25,195,125,.55),0 10px 30px rgba(25,195,125,.15)}
+.catcol .cmarks{margin:-4px 0 6px 52px}
+/* ---- missões (presidenciais) ---- */
+.face.mission{--k:var(--gold);gap:8px}
+.face.mission b{font-size:15px}
+.face.mission .mtx{font-size:15px;line-height:1.35;color:var(--ink);font-weight:600}
+.mst{font-size:11.5px;font-weight:800;padding:3px 9px;border-radius:999px;background:rgba(255,255,255,.07);color:var(--muted);white-space:nowrap}
+.mst.good,.mst.ok{background:rgba(25,195,125,.18);color:#5ff0aa}.mst.fail{background:rgba(255,77,97,.18);color:#ff8d9b}.mst.wait{background:rgba(247,201,72,.14);color:var(--gold)}
+.face.mission.fail{--k:var(--red)}.face.mission.ok{--k:var(--pitch)}
+.missions{border-color:color-mix(in srgb,var(--gold) 45%,var(--line))}
+.mline{display:grid;grid-template-columns:auto 1fr auto;gap:8px;font-size:13px;align-items:start;padding:6px 8px;border-radius:10px;background:rgba(255,255,255,.03)}
+.mline.ok{background:rgba(25,195,125,.1)}.mline.fail{background:rgba(255,77,97,.1)}
+/* ---- calendário ---- */
+.calstrip{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:8px;margin:16px 0 6px}
+@media (max-width:900px){.calstrip{grid-template-columns:repeat(3,1fr)}}
+.cal{display:grid;gap:4px;text-align:left;padding:12px 10px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--ink);min-height:112px;align-content:start;transition:transform .15s,border-color .15s}
+.cal b{font:900 20px var(--display);text-transform:uppercase}
+.cal span{font-size:11.5px;color:var(--muted);line-height:1.25}
+.cal i{font-style:normal;font-size:11px;font-weight:800;color:var(--muted);margin-top:auto}
+.cal.done{opacity:.55;background:rgba(25,195,125,.06)}.cal.done i{color:var(--pitch)}
+.cal.next{border-color:var(--gold);box-shadow:0 0 0 2px rgba(247,201,72,.35);background:linear-gradient(180deg,rgba(247,201,72,.12),var(--surface))}.cal.next i{color:var(--gold)}
+.cal.stop:not(.done) i{color:#ffb37a}
+.cal[data-a]:hover{transform:translateY(-3px);border-color:var(--gold)}
+.cal:disabled{cursor:default}
+.res{font:800 12px var(--body);padding:3px 7px;border-radius:8px;background:rgba(255,255,255,.08)}
+.res.V{background:rgba(25,195,125,.25);color:#7ff5bb}.res.D{background:rgba(255,77,97,.22);color:#ff9fab}
+.crow{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:6px 0;border-top:1px solid rgba(255,255,255,.06);flex-wrap:wrap}
+.champline{font:800 16px var(--body);padding:10px 12px;border-radius:12px;background:linear-gradient(90deg,rgba(247,201,72,.22),transparent)}
+.drawbox{border:1px dashed rgba(247,201,72,.5);border-radius:14px;padding:10px;background:rgba(247,201,72,.05)}
+.drawbox .kick{font:800 13px var(--display);letter-spacing:.12em;text-transform:uppercase;color:var(--gold);margin-bottom:6px}
+.pairs{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:6px}
+.pair{display:grid;grid-template-columns:1fr auto 1fr;gap:6px;align-items:center;font-size:13px;padding:6px 8px;border-radius:10px;background:rgba(255,255,255,.04)}
+.pair>span{color:var(--muted);font-weight:800}.pair.hum{background:rgba(63,169,245,.14);outline:1px solid rgba(63,169,245,.5)}
+.ko1{display:grid;gap:4px}
+/* ---- campeões e prêmios ---- */
+.champs{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
+.champ{position:relative;display:grid;justify-items:center;text-align:center;gap:6px;padding:14px 10px 12px;border-radius:16px;background:linear-gradient(180deg,rgba(247,201,72,.14),var(--surface));border:1px solid rgba(247,201,72,.35)}
+.champ.hum{border-color:var(--c);box-shadow:0 0 0 2px color-mix(in srgb,var(--c) 50%,transparent)}
+.champ small{font-size:11.5px;color:var(--muted);line-height:1.2;min-height:28px}
+.champ b{font:900 19px var(--display);text-transform:uppercase;line-height:.95}
+.champ .cupi{position:absolute;top:8px;right:10px;font-size:18px}
+.awards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.award{display:grid;grid-template-columns:84px 1fr;gap:12px;align-items:center;padding:12px;border-radius:16px;background:linear-gradient(135deg,rgba(169,139,255,.16),var(--surface));border:1px solid rgba(169,139,255,.4)}
+.award.hum{border-color:var(--c)}
+.award .aph{width:84px;height:104px;object-fit:cover;object-position:top;border-radius:12px;background:rgba(255,255,255,.05)}
+.award small{display:block;font:800 12px var(--display);letter-spacing:.1em;text-transform:uppercase;color:var(--violet)}
+.award b{display:block;font:900 22px/1 var(--display);text-transform:uppercase;margin:3px 0}
+/* ---- roleta ---- */
+.wheelbox{position:relative;width:min(240px,100%);margin:6px auto 0;display:grid;justify-items:center}
+.wheel{width:100%;height:auto;transform:rotate(var(--rot));animation:spin 4.2s cubic-bezier(.12,.62,.08,1) both;filter:drop-shadow(0 8px 24px rgba(0,0,0,.5))}
+@keyframes spin{from{transform:rotate(0deg)}to{transform:rotate(var(--rot))}}
+.wheelbox .pointer{position:absolute;top:-6px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:13px solid transparent;border-right:13px solid transparent;border-top:24px solid var(--gold);filter:drop-shadow(0 2px 3px rgba(0,0,0,.6))}
+.wres{display:grid;justify-items:center;text-align:center;gap:2px;margin-top:8px;opacity:0;animation:fadein .5s ease-out forwards}
+.wres b{font:900 18px var(--display);text-transform:uppercase}
+.wres .num{font-size:26px}
+@keyframes fadein{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+/* ---- escolha da liga ---- */
+.lgcard{margin-top:14px;border-color:color-mix(in srgb,var(--gold) 35%,var(--line))}
+.lgpick{display:grid;gap:12px;margin-top:6px}
+.lggrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;max-height:520px;overflow:auto;padding:2px}
+.lgtile{display:grid;gap:6px;text-align:left;padding:12px;border-radius:16px;border:1px solid var(--line);background:linear-gradient(160deg,var(--surface2),var(--surface));color:var(--ink);transition:transform .15s,border-color .15s}
+.lgtile:hover:not(:disabled){transform:translateY(-3px);border-color:var(--gold)}
+.lgtile.on{border-color:var(--gold);box-shadow:0 0 0 2px rgba(247,201,72,.4)}
+.lgtile b{font:900 21px/1 var(--display);text-transform:uppercase}
+.lgtile.rnd{background:linear-gradient(160deg,rgba(247,201,72,.18),var(--surface))}
+.crests{display:flex;gap:6px;align-items:center}.crests.big{gap:12px;margin-top:6px}
+.lgstars{color:var(--gold);letter-spacing:1px}.lgstars i{font-style:normal;color:rgba(255,255,255,.15)}
+.clubtile{position:relative;overflow:hidden;isolation:isolate}
+.clubtile::before{content:"";position:absolute;inset:0 0 auto;height:5px;background:linear-gradient(90deg,var(--k1,#334),var(--k2,#ccd));z-index:-1}
+.clubtile:hover{border-color:var(--gold)}
+.tie2{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;padding:6px 8px;border-radius:10px;background:rgba(255,255,255,.035);font-size:13px}
+.tie2 .t.r{justify-self:end}.tie2 .t.r .club{flex-direction:row-reverse}
+.tie2 .t.l{opacity:.55}.tie2 .t.w{font-weight:800}
+.tie2 .sc{display:grid;justify-items:center;font-size:16px;white-space:nowrap}.tie2 .sc small{font:600 10.5px var(--body);color:var(--muted)}
+.ko .rd{display:grid;gap:6px;align-content:start}
+.roleta{align-content:start}
+.wheelbox{width:min(270px,100%)}
+.face.mission .row{flex-wrap:wrap;gap:6px}
+.pairs{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+/* ---- revelar resultados das copas ---- */
+.tie2.hid .sc{color:var(--muted)}.tie2.hid{opacity:.8}
+.pair.hid{justify-items:center;grid-template-columns:1fr auto 1fr;opacity:.7}.pair .ball{font-size:18px;filter:grayscale(.3)}
+/* ---- como funciona / todas as cartas ---- */
+.modal{position:fixed;inset:0;z-index:50;background:rgba(3,6,12,.78);backdrop-filter:blur(6px);display:grid;place-items:center;padding:20px}
+.mbox{width:min(980px,100%);max-height:88vh;overflow:auto;background:linear-gradient(180deg,var(--surface2),var(--bg2));border:1px solid var(--line);border-radius:22px;padding:20px;display:grid;gap:16px;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+.rules{display:grid;gap:12px}
+.rstep{display:grid;grid-template-columns:48px 1fr;gap:14px;padding:14px;border-radius:16px;background:rgba(255,255,255,.03);border-left:4px solid var(--c)}
+.rstep i{font:900 30px var(--display);font-style:normal;color:var(--c);display:grid;place-items:center;width:48px;height:48px;border-radius:14px;background:color-mix(in srgb,var(--c) 16%,transparent)}
+.rstep b{font:900 22px var(--display);text-transform:uppercase}.rstep p{margin:4px 0 0;color:#cdd6e6;line-height:1.5}
+.catalog h3{font:900 24px var(--display);text-transform:uppercase;margin:14px 0 8px}
+.clist{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px}
+.cl{--k:var(--gold);padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--k) 10%,var(--surface));border:1px solid color-mix(in srgb,var(--k) 40%,transparent);font-size:13.5px;display:grid;gap:4px}
+.cl span{font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--k)}
+.cl.uni{--k:var(--blue)}.cl.cor{--k:var(--violet)}.cl.fin{--k:var(--pitch)}.cl.fin.neg{--k:var(--red)}
+.mline.cor{background:rgba(169,139,255,.12)}
+.rstep p b{font:inherit;font-weight:800;color:var(--ink);text-transform:none}
+.hero{margin-bottom:56px}
+/* ================= v3: polimento geral ================= */
+body{background:
+  radial-gradient(1100px 520px at 10% -160px,rgba(63,169,245,.20),transparent 70%),
+  radial-gradient(1000px 520px at 90% -160px,rgba(25,195,125,.16),transparent 70%),
+  repeating-linear-gradient(90deg,rgba(255,255,255,.012) 0 80px,transparent 80px 160px),
+  linear-gradient(180deg,#081022 0,var(--bg) 620px)}
+.card{background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,.01)),linear-gradient(180deg,var(--surface),#0c1320);border-color:#22324f;box-shadow:0 1px 0 rgba(255,255,255,.04) inset,0 14px 34px rgba(0,0,0,.28)}
+.sec{margin:34px 0 14px;padding-left:14px;position:relative}
+.sec::before{content:"";position:absolute;left:0;top:6px;bottom:6px;width:5px;border-radius:4px;background:linear-gradient(180deg,var(--gold),var(--pitch))}
+.sec h2{letter-spacing:.01em}
+.btn{border-radius:14px}
+.btn:hover:not(:disabled){transform:translateY(-1px);border-color:#3a4d72}
+.btn.gold:hover:not(:disabled){box-shadow:0 10px 30px rgba(247,201,72,.35)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.tbl tbody tr:hover td{background:rgba(255,255,255,.03)}
+.tbl .tph{width:26px;height:26px;border-radius:50%;object-fit:cover;object-position:top;background:rgba(255,255,255,.06)}
+.tbl tr.outp td{opacity:.55}
+.top{background:rgba(6,10,18,.82)}
+.top .steps span{transition:all .2s}
+/* ---- página inicial ---- */
+.hero2{position:relative;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:30px;align-items:center;padding:46px 34px 40px;margin-top:18px;border-radius:30px;overflow:hidden;isolation:isolate;border:1px solid #22324f;
+  background:radial-gradient(120% 90% at 85% 0%,rgba(25,195,125,.22),transparent 60%),radial-gradient(80% 80% at 0% 100%,rgba(63,169,245,.18),transparent 60%),linear-gradient(160deg,#0f1d36,#070c18)}
+.hero2::after{content:"";position:absolute;inset:auto -10% -40% -10%;height:70%;z-index:-1;background:repeating-linear-gradient(90deg,rgba(25,195,125,.10) 0 60px,rgba(25,195,125,.04) 60px 120px);transform:perspective(500px) rotateX(62deg);border-top:2px solid rgba(255,255,255,.12)}
+.hero2 .lights i{position:absolute;top:-40%;width:240px;height:160%;z-index:-1;background:linear-gradient(180deg,rgba(255,255,240,.16),transparent 70%);filter:blur(8px);transform:rotate(22deg);animation:sweep 9s ease-in-out infinite alternate}
+.hero2 .lights i:nth-child(1){left:8%}.hero2 .lights i:nth-child(2){right:12%;transform:rotate(-22deg);animation-delay:-4s}
+@keyframes sweep{from{opacity:.4}to{opacity:1}}
+.hbrand{display:flex;align-items:center;gap:12px;font:900 26px var(--display);text-transform:uppercase;letter-spacing:.04em}
+.hbrand svg{width:56px;height:56px}.hbrand b{color:var(--gold)}
+.hero2 h1{font:900 clamp(48px,6.6vw,92px)/.86 var(--display);text-transform:uppercase;margin:18px 0 0}
+.hero2 h1 em{font-style:normal;background:linear-gradient(90deg,var(--gold),#ffe9a3 40%,var(--pitch));-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero2 p{color:#cdd6e8;max-width:56ch;font-size:16.5px;margin:16px 0 0}
+.hcta{margin-top:22px}.hcta a{text-decoration:none;display:inline-flex;align-items:center}
+.hstats{display:grid;grid-template-columns:repeat(4,auto);gap:10px 26px;margin-top:26px;justify-content:start}
+.hstats div{display:grid}.hstats b{font:900 30px var(--display);color:var(--ink)}.hstats span{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+.hero2 .fan{height:440px}
+.hero2 .fan .pc{width:232px;box-shadow:0 26px 60px rgba(0,0,0,.55)}
+.hero2 .fan .pc:nth-child(2){animation:float 5s ease-in-out infinite}
+@keyframes float{50%{transform:translateY(-10px)}}
+@media (max-width:900px){.hero2{grid-template-columns:1fr;padding:28px 18px}.hero2 .fan{height:380px}.hstats{grid-template-columns:repeat(2,auto)}}
+.marquee{overflow:hidden;margin:18px 0 0;mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);-webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
+.mtrack{display:flex;gap:10px;width:max-content;animation:mq 60s linear infinite}
+.marquee:hover .mtrack{animation-play-state:paused}
+@keyframes mq{to{transform:translateX(-50%)}}
+.mq{display:flex;align-items:center;gap:8px;padding:6px 12px 6px 6px;border-radius:999px;background:var(--surface);border:1px solid var(--line);white-space:nowrap}
+.mq .mqp{width:34px;height:34px;border-radius:50%;object-fit:cover;object-position:top;background:rgba(255,255,255,.06)}
+.mq b{font:800 15px var(--display);text-transform:uppercase}.mq i{font-style:normal;font:900 18px var(--display);color:var(--gold)}
+.how2{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+@media (max-width:1000px){.how2{grid-template-columns:repeat(3,1fr)}}@media (max-width:600px){.how2{grid-template-columns:1fr 1fr}}
+.how2>div{position:relative;display:grid;gap:6px;align-content:start;padding:16px 14px;border-radius:18px;background:linear-gradient(180deg,color-mix(in srgb,var(--c) 14%,var(--surface)),var(--surface));border:1px solid color-mix(in srgb,var(--c) 40%,var(--line));overflow:hidden}
+.how2 .hn{position:absolute;right:10px;top:2px;font:900 54px var(--display);color:var(--c);opacity:.18}
+.how2 .hi{font-size:28px}.how2 b{font:900 22px var(--display);text-transform:uppercase}.how2>div>span:last-child{font-size:13px;color:#c3cde0}
+.play{min-height:230px}.play.on{border-color:rgba(247,201,72,.45);background:linear-gradient(160deg,rgba(247,201,72,.08),transparent 50%),linear-gradient(180deg,var(--surface),#0c1320)}
+.play h3{font-size:26px;margin:0}.pi{font-size:30px;width:54px;height:54px;display:grid;place-items:center;border-radius:16px;background:rgba(255,255,255,.06)}
+.feat{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:16px}
+@media (max-width:800px){.feat{grid-template-columns:1fr 1fr}}
+.feat div{display:grid;gap:2px;padding:14px;border-radius:16px;background:var(--surface);border:1px dashed #2a3b5c}
+.feat span{font-size:24px}.feat b{font:900 19px var(--display);text-transform:uppercase}.feat small{color:var(--muted)}
+/* ---- propostas, médico, evolução ---- */
+.offer{display:grid;grid-template-columns:96px 1fr;gap:14px;padding:14px;border-radius:18px;background:linear-gradient(135deg,rgba(63,169,245,.12),var(--surface));border:1px solid rgba(63,169,245,.4)}
+.offer.yes{border-color:var(--pitch);background:linear-gradient(135deg,rgba(25,195,125,.12),var(--surface))}.offer.no{opacity:.7}
+.offer .oph{width:96px;height:120px;object-fit:cover;object-position:top;border-radius:14px;background:rgba(255,255,255,.05)}
+.onm{font:900 24px/1 var(--display);text-transform:uppercase}.onm .num{color:var(--gold)}
+.oamt{font:900 34px var(--display);color:var(--pitch)}
+.ost{font-weight:800}.ost.yes{color:var(--pitch)}.ost.no{color:var(--red)}
+.medgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px}
+.med{display:grid;grid-template-columns:56px 1fr;gap:10px;align-items:center;padding:10px;border-radius:14px;background:rgba(255,77,97,.08);border:1px solid rgba(255,77,97,.35)}
+.med.sus{background:rgba(255,77,97,.05)}.med .mph{width:56px;height:56px;border-radius:50%;object-fit:cover;object-position:top;background:rgba(255,255,255,.06)}
+.growth{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.gro{display:grid;grid-template-columns:48px 1fr auto;gap:10px;align-items:center;padding:10px;border-radius:14px;background:var(--surface);border:1px solid var(--line)}
+.gro.up{border-color:rgba(25,195,125,.45)}.gro.down{border-color:rgba(255,77,97,.35)}
+.gro .gph{width:48px;height:48px;border-radius:50%;object-fit:cover;object-position:top;background:rgba(255,255,255,.06)}
+.gnum{display:grid;justify-items:end;font:900 24px var(--display)}.gnum s{font-size:14px;color:var(--muted)}.gro.up .gnum span{color:var(--pitch)}.gro.down .gnum span{color:var(--red)}
+/* ---- clássico ao vivo ---- */
+.live{display:grid;gap:12px;padding:16px;border-radius:22px;border:1px solid #2b3d60;background:radial-gradient(120% 80% at 50% 0%,rgba(25,195,125,.14),transparent 60%),linear-gradient(180deg,#0f1b30,#0a1222)}
+.live.on{border-color:rgba(255,77,97,.6);box-shadow:0 0 0 2px rgba(255,77,97,.15)}
+.lhead{display:flex;align-items:center;gap:10px}
+.lbadge{font:800 12px var(--display);letter-spacing:.14em;text-transform:uppercase;padding:4px 10px;border-radius:999px;background:rgba(247,201,72,.15);color:var(--gold)}
+.lbadge.rec{background:rgba(255,77,97,.2);color:#ff8d9b;animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:.5}}
+.lscore{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px}
+.lteam{display:grid;justify-items:center;gap:6px;text-align:center}.lteam b{font:900 22px var(--display);text-transform:uppercase}
+.lsc{font:900 64px/1 var(--display);display:grid;justify-items:center}.lsc i{font-style:normal;font-size:28px;color:var(--muted);margin:0 6px}.lsc small{font:700 13px var(--body);color:var(--muted)}
+.lclock{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center}.lclock b{font:900 24px var(--display);color:var(--gold);min-width:54px;text-align:right}
+.lbar{height:8px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden}.lbar i{display:block;height:100%;background:linear-gradient(90deg,var(--pitch),var(--gold));transition:width .5s linear}
+.lfeed{display:grid;gap:4px;max-height:220px;overflow:auto}
+.le{display:grid;grid-template-columns:42px 1fr auto;gap:8px;font-size:13px;padding:6px 8px;border-radius:10px;background:rgba(255,255,255,.03);animation:fadein .4s}
+.le.gol{background:rgba(247,201,72,.16);font-weight:800}.le.amarelo{background:rgba(247,201,72,.06)}.le em{font-style:normal;color:var(--muted);font-size:12px}
+.live.idle .btn{justify-self:center}
+.hero2 .lights{position:absolute;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
+.lsc{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px 8px}.lsc small{width:100%;text-align:center}
+/* ---- prancheta ---- */
+.tacwrap{margin-top:4px}
+.pitchbox.tac{aspect-ratio:3/3.6;max-width:560px;margin:0 auto;width:100%}
+.pitchbox.tac .pp{background:none;border:0;padding:0;cursor:pointer;color:inherit;font:inherit;transition:transform .15s}
+.pitchbox.tac .pp:hover{transform:translate(-50%,-50%) scale(1.08)}
+.pitchbox.tac .pp.sel>img,.pitchbox.tac .pp.sel>.silh{outline:3px solid var(--gold);outline-offset:2px;box-shadow:0 0 18px rgba(247,201,72,.7)}
+.pitchbox.tac .pp.off .o{background:#ff9a3c;color:#1d1504}
+.pitchbox.tac .pp .sp{font:800 9.5px var(--body);letter-spacing:.06em;color:rgba(255,255,255,.75);background:rgba(0,0,0,.45);padding:0 5px;border-radius:6px}
+.stys{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sty{display:grid;gap:2px;text-align:left;padding:10px 12px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
+.sty b{font:900 17px var(--display);text-transform:uppercase}.sty span{font-size:12px;color:var(--muted)}
+.sty.on{border-color:var(--pitch);background:linear-gradient(160deg,rgba(25,195,125,.16),var(--surface));box-shadow:0 0 0 2px rgba(25,195,125,.3)}
+.benchl{display:grid;gap:6px;max-height:460px;overflow:auto}
+.bp{display:grid;grid-template-columns:40px 1fr auto;gap:10px;align-items:center;text-align:left;padding:6px 10px 6px 6px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
+.bp:hover{border-color:var(--gold)}.bp.sel{border-color:var(--gold);box-shadow:0 0 0 2px rgba(247,201,72,.35)}
+.bp .bph{width:40px;height:40px;border-radius:50%;object-fit:cover;object-position:top;background:rgba(255,255,255,.06)}
+.bp b{display:block;font-size:13.5px}.bp small{color:var(--muted);font-size:11.5px}.bp i{font-style:normal;font:900 22px var(--display);color:var(--gold)}
+.gro.youth{border-color:rgba(169,139,255,.5);background:linear-gradient(135deg,rgba(169,139,255,.12),var(--surface))}
+/* ---- clássico: gol ---- */
+.live{position:relative;overflow:hidden}
+.live.goal{animation:goalpulse 1s ease-in-out 2}
+@keyframes goalpulse{50%{box-shadow:0 0 0 4px rgba(247,201,72,.7),0 0 60px rgba(247,201,72,.35)}}
+.goalbanner{position:absolute;left:0;right:0;top:44%;text-align:center;font:900 clamp(40px,8vw,84px) var(--display);color:var(--gold);text-shadow:0 6px 30px rgba(0,0,0,.8);pointer-events:none;animation:gb 1.2s ease-out both;z-index:2}
+@keyframes gb{from{transform:scale(.4);opacity:0}40%{transform:scale(1.15);opacity:1}to{transform:scale(1);opacity:.9}}
+.le.vermelho{background:rgba(255,77,97,.18);font-weight:800}
+/* ---- tabela da liga ---- */
+.tbl.lgt td.pts{font-size:18px;color:var(--ink);font-weight:900}
+/* ---- clássico ao vivo de verdade ---- */
+.htbox{display:grid;gap:8px;padding:12px;border-radius:14px;background:rgba(247,201,72,.08);border:1px dashed rgba(247,201,72,.5)}
+.htbox>b{font:900 22px var(--display);text-transform:uppercase}
+.lteam small{font-size:11px}
+/* ---- seleção do campeonato ---- */
+.totyw{display:grid;grid-template-columns:minmax(0,460px) 1fr;gap:16px;align-items:start}
+@media (max-width:800px){.totyw{grid-template-columns:1fr}}
+.pitchbox.toty .pp.mine>img,.pitchbox.toty .pp.mine>.silh{outline:3px solid var(--c);outline-offset:1px}
+.gro.ret{border-color:rgba(255,154,60,.45)}
+/* ---- reações ---- */
+.reactbar{position:fixed;right:12px;bottom:12px;z-index:45;display:flex;flex-wrap:wrap;gap:4px;max-width:min(560px,calc(100vw - 24px));justify-content:flex-end;padding:6px;border-radius:16px;background:rgba(8,12,22,.85);backdrop-filter:blur(8px);border:1px solid var(--line)}
+.reactbar button{border:0;background:rgba(255,255,255,.06);color:var(--ink);border-radius:10px;padding:5px 8px;font-weight:700;font-size:13px}
+.reactbar button:hover{background:rgba(247,201,72,.2)}
+#reacts{position:fixed;inset:0;pointer-events:none;z-index:60}
+.rbub{position:absolute;bottom:80px;display:grid;justify-items:center;padding:8px 14px;border-radius:18px;background:rgba(10,16,30,.92);border:2px solid var(--c);animation:rise 4.2s ease-out forwards;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+.rbub b{font:900 26px var(--display);text-transform:uppercase}.rbub small{color:var(--c);font-weight:800}
+@keyframes rise{0%{transform:translateY(20px) scale(.6);opacity:0}12%{transform:translateY(0) scale(1.1);opacity:1}80%{opacity:1}100%{transform:translateY(-260px) scale(1);opacity:0}}
+.wrap{padding-bottom:120px}
+/* ---- seletor de tema ---- */
+.themes{display:flex;gap:4px;padding:3px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.03)}
+.th{display:flex;align-items:center;gap:6px;border:0;background:transparent;color:var(--muted);font-size:12px;font-weight:700;padding:5px 8px;border-radius:9px}
+.th i{width:14px;height:14px;border-radius:50%;display:block}
+.th-estadio i{background:linear-gradient(135deg,#19c37d,#f7c948)}.th-tv i{background:linear-gradient(135deg,#2f7bff,#e8173b)}.th-neon i{background:linear-gradient(135deg,#00e5ff,#ff2bd6)}
+.th.on{background:rgba(255,255,255,.1);color:var(--ink)}
+@media (max-width:760px){.th span{display:none}}
+/* ================= TEMA: TRANSMISSÃO (TV) ================= */
+[data-theme=tv]{--bg:#070b19;--bg2:#0b1226;--surface:#0f1730;--surface2:#16204066;--line:#24305a;--pitch:#2f7bff;--blue:#2f7bff;--red:#e8173b}
+[data-theme=tv] body{background:linear-gradient(180deg,#0c1533 0,#070b19 520px)}
+[data-theme=tv] .top{background:linear-gradient(90deg,#0b1430,#101c40);border-bottom:3px solid #e8173b}
+[data-theme=tv] .card,[data-theme=tv] .banner,[data-theme=tv] .live,[data-theme=tv] .hero2,[data-theme=tv] .champ,[data-theme=tv] .cal,[data-theme=tv] .how2>div,[data-theme=tv] .lgtile,[data-theme=tv] .clubtile,[data-theme=tv] .offer,[data-theme=tv] .award{border-radius:8px}
+[data-theme=tv] .pc{border-radius:10px}
+[data-theme=tv] .sec{padding-left:0}
+[data-theme=tv] .sec::before{display:none}
+[data-theme=tv] .sec h2{display:inline-block;background:linear-gradient(90deg,#e8173b,#b3102b);padding:2px 22px 0 14px;clip-path:polygon(0 0,100% 0,calc(100% - 14px) 100%,0 100%);font-style:italic}
+[data-theme=tv] .btn.gold{background:linear-gradient(180deg,#3d86ff,#2462e0);color:#fff;border-color:#2f7bff;box-shadow:0 6px 22px rgba(47,123,255,.35)}
+[data-theme=tv] .banner{background:linear-gradient(100deg,#12224d 0%,#0d1838 55%,#e8173b 55.2%,#b3102b 100%)!important}
+[data-theme=tv] .tbl th{background:#101a38;color:#9db4ff}
+[data-theme=tv] .tbl tr:nth-child(even) td{background:rgba(255,255,255,.02)}
+[data-theme=tv] .cal.next{border-color:#2f7bff;box-shadow:0 0 0 2px rgba(47,123,255,.4);background:linear-gradient(180deg,rgba(47,123,255,.18),var(--surface))}
+[data-theme=tv] .hero2 h1 em{background:linear-gradient(90deg,#fff,#9db4ff);-webkit-background-clip:text;background-clip:text}
+[data-theme=tv] .lsc{background:#0b1430;padding:4px 18px;border-radius:6px;border-bottom:4px solid #e8173b}
+/* ================= TEMA: ESPORTS (NEON) ================= */
+[data-theme=neon]{--bg:#06030d;--bg2:#0d0719;--surface:#110a22;--surface2:#1a1033;--line:#2c1c52;--pitch:#00e5ff;--blue:#00e5ff;--violet:#ff2bd6}
+[data-theme=neon] body{background:radial-gradient(900px 500px at 15% -100px,rgba(255,43,214,.18),transparent 70%),radial-gradient(900px 500px at 85% -100px,rgba(0,229,255,.16),transparent 70%),linear-gradient(180deg,#0b0518,#06030d 600px)}
+[data-theme=neon] .top{border-bottom:1px solid rgba(0,229,255,.35);box-shadow:0 1px 20px rgba(0,229,255,.15)}
+[data-theme=neon] .card,[data-theme=neon] .cal,[data-theme=neon] .champ,[data-theme=neon] .lgtile,[data-theme=neon] .how2>div,[data-theme=neon] .offer,[data-theme=neon] .award,[data-theme=neon] .live{border-radius:4px;clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px);border-color:rgba(0,229,255,.28)}
+[data-theme=neon] .card{box-shadow:inset 0 0 0 1px rgba(255,43,214,.08)}
+[data-theme=neon] .sec::before{background:linear-gradient(180deg,#00e5ff,#ff2bd6);box-shadow:0 0 12px #00e5ff}
+[data-theme=neon] .sec h2{text-shadow:0 0 18px rgba(0,229,255,.35)}
+[data-theme=neon] .btn{border-radius:4px}
+[data-theme=neon] .btn.gold{background:linear-gradient(90deg,#00e5ff,#ff2bd6);color:#08020f;border:0;box-shadow:0 0 24px rgba(0,229,255,.45)}
+[data-theme=neon] .banner{border-color:rgba(255,43,214,.4)!important;box-shadow:0 0 40px rgba(255,43,214,.12)}
+[data-theme=neon] .hero2{border-color:rgba(0,229,255,.3);background:radial-gradient(120% 90% at 85% 0%,rgba(255,43,214,.25),transparent 60%),radial-gradient(80% 80% at 0% 100%,rgba(0,229,255,.22),transparent 60%),linear-gradient(160deg,#160b2e,#07030f)}
+[data-theme=neon] .hero2 h1 em{background:linear-gradient(90deg,#00e5ff,#ff2bd6);-webkit-background-clip:text;background-clip:text}
+[data-theme=neon] .cal.next{border-color:#ff2bd6;box-shadow:0 0 18px rgba(255,43,214,.45)}
+[data-theme=neon] .tbl th{background:#140b29;color:#7deeff}
+[data-theme=neon] .pc{box-shadow:0 0 0 1px rgba(0,229,255,.25),0 14px 40px rgba(0,0,0,.5)}
+.th span{display:none}.th{padding:6px}
+[data-theme=tv] .banner{background:linear-gradient(100deg,#12224d 0%,#0d1838 70%,#e8173b 70.2%,#b3102b 100%)!important}
+/* ---- perfil ---- */
+.pbtn{display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--ink);border-radius:999px;padding:3px 12px 3px 3px;font-weight:700;font-size:13px}
+.pbtn span{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,var(--pitch),var(--violet));font-size:16px;color:#fff}
+.pbtn:not(:has(b)){padding:3px}
+.profile{display:grid;gap:14px}
+.phead{display:flex;align-items:center;gap:16px}
+.pav{width:84px;height:84px;border-radius:24px;display:grid;place-items:center;font-size:44px;background:linear-gradient(135deg,var(--pitch),var(--violet));box-shadow:0 10px 30px rgba(0,0,0,.4)}
+.pname{display:block;font:900 34px/1 var(--display);text-transform:uppercase}
+.pstats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.pstats div{display:grid;justify-items:center;padding:12px 6px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid var(--line)}
+.pstats b{font:900 30px var(--display)}.pstats span{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+@media (max-width:600px){.pstats{grid-template-columns:repeat(3,1fr)}}
+.avs{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.avs button{width:46px;height:46px;border-radius:14px;border:1px solid var(--line);background:var(--surface);font-size:22px}
+.avs button.on{border-color:var(--pitch);box-shadow:0 0 0 2px var(--pitch)}
+.phist{display:grid;gap:6px}
+.ph{display:grid;grid-template-columns:44px 30px 1fr auto auto;gap:10px;align-items:center;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.03);border:1px solid var(--line)}
+.ph>b:first-child{font:900 24px var(--display)}.ph.win{border-color:rgba(247,201,72,.5);background:rgba(247,201,72,.07)}.ph.win>b:first-child{color:var(--gold)}
+.avatar{font-size:16px}
+/* ---- vinheta de abertura das fases ---- */
+.vin{position:fixed;inset:0;z-index:80;pointer-events:none;display:grid;place-items:center;overflow:hidden}
+.vin .vstripe{position:absolute;left:-20%;right:-20%;top:50%;height:150px;transform:translateY(-50%) skewY(-4deg);background:linear-gradient(90deg,var(--pitch),var(--violet));box-shadow:0 0 60px rgba(0,0,0,.6);animation:vstripe 1.6s cubic-bezier(.7,0,.3,1) both}
+.vin .vtxt{position:relative;display:grid;justify-items:center;text-align:center;animation:vtxt 1.6s cubic-bezier(.7,0,.3,1) both}
+.vin .vtxt b{font:900 clamp(40px,7vw,86px)/.95 var(--display);text-transform:uppercase;color:#fff;text-shadow:0 4px 20px rgba(0,0,0,.45)}
+.vin .vtxt small{font:800 15px var(--display);letter-spacing:.2em;text-transform:uppercase;color:rgba(255,255,255,.85)}
+@keyframes vstripe{0%{transform:translate(-110%,-50%) skewY(-4deg)}22%,78%{transform:translate(0,-50%) skewY(-4deg)}100%{transform:translate(110%,-50%) skewY(-4deg)}}
+@keyframes vtxt{0%{transform:translateX(-60vw);opacity:0}25%,75%{transform:none;opacity:1}100%{transform:translateX(60vw);opacity:0}}
+[data-theme=estadio] .vin .vstripe{background:linear-gradient(90deg,#0f7a4c,#19c37d 40%,#f7c948)}
+[data-theme=tv] .vin .vstripe{background:linear-gradient(90deg,#2f7bff,#2f7bff 60%,#e8173b 60.2%)}
+[data-theme=neon] .vin .vstripe{background:linear-gradient(90deg,#00e5ff,#ff2bd6)}
+/* ---- foto/escudo do presidente ---- */
+.avph{width:26px;height:26px;border-radius:50%;object-fit:cover;flex:none;border:2px solid var(--c);display:inline-grid;place-items:center;background:color-mix(in srgb,var(--c) 25%,#0b1220);font-size:14px;line-height:1;font-style:normal}
+.avph.sm{width:22px;height:22px;font-size:12px;border-width:1.5px}
+.avph.lg{width:54px;height:54px;font-size:28px;border-width:3px;box-shadow:0 6px 20px rgba(0,0,0,.4)}
+.avph.xl{width:92px;height:92px;font-size:46px;border-width:4px;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+.podav{position:relative;display:grid;justify-items:center}.podav .crest{position:absolute;right:-14px;bottom:-6px}
+.pav img,.pbtn span img{width:100%;height:100%;object-fit:cover;border-radius:inherit}
+.pbtn span{overflow:hidden}.pav{overflow:hidden}
+/* ---- cartas virando no mercado ---- */
+.cards.three{perspective:1200px}
+.pc.flipin{animation:flipin .7s cubic-bezier(.2,.7,.2,1) both;backface-visibility:hidden}
+@keyframes flipin{0%{transform:rotateY(180deg) scale(.9);filter:brightness(.2);opacity:.2}55%{filter:brightness(.6)}100%{transform:none;filter:none;opacity:1}}
+/* ---- revelação: linha desliza, confete ---- */
+.tbl tr.reveal-row td{animation:rowin .55s cubic-bezier(.2,.8,.2,1) both;background:rgba(247,201,72,.14)}
+@keyframes rowin{from{transform:translateX(-40px);opacity:0}to{transform:none;opacity:1}}
+.confetti{position:fixed;inset:0;pointer-events:none;z-index:90;overflow:hidden}
+.confetti i{position:absolute;top:-20px;width:9px;height:14px;border-radius:2px;animation:fall linear both}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+/* ---- barra de baixo no celular ---- */
+.mnav{display:none}
+@media (max-width:760px){
+  .mnav{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:46;background:rgba(8,10,20,.94);backdrop-filter:blur(10px);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+  .mnav button{display:grid;justify-items:center;gap:2px;border:0;background:none;color:var(--muted);padding:4px 0;border-radius:10px}
+  .mnav button span{font-size:20px}.mnav button small{font-size:10.5px;font-weight:700}
+  .mnav button.on{color:var(--ink);background:rgba(255,255,255,.07)}
+  .reactbar{bottom:76px}
+  .wrap{padding-bottom:150px}
+}
+/* reações recolhidas num botão */
+.reactbar{flex-wrap:nowrap;align-items:center}
+.reactbar .ri{display:none}
+.reactbar.open{flex-wrap:wrap}.reactbar.open .ri{display:inline-block}
+.reactbar .rtog{font-size:20px;background:transparent;padding:2px 6px}
+/* ---- modo streamer ---- */
+[data-streamer="1"] body{font-size:16.5px}
+[data-streamer="1"] .top{box-shadow:inset 0 -3px 0 #ff4d61}
+.secret{display:grid;gap:6px;justify-items:start;padding:16px;border-radius:16px;border:1px dashed rgba(255,77,97,.55);background:repeating-linear-gradient(135deg,rgba(255,77,97,.08) 0 12px,transparent 12px 24px)}
+.secret b{font:900 18px var(--display);text-transform:uppercase}
+.recent{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+/* ================= navegação por seções ================= */
+.shell{display:grid;grid-template-columns:172px minmax(0,1fr);gap:20px;align-items:start;margin-top:16px}
+.snav{position:sticky;top:76px;display:grid;gap:4px;padding:8px;border-radius:18px;background:linear-gradient(180deg,var(--surface),var(--bg2));border:1px solid var(--line)}
+.nv{position:relative;display:flex;align-items:center;gap:10px;border:0;background:transparent;color:var(--muted);padding:10px 12px;border-radius:12px;font-weight:700;font-size:14px;text-align:left}
+.nv .ic{font-size:18px;width:22px;text-align:center}
+.nv:hover{background:rgba(255,255,255,.05);color:var(--ink)}
+.nv.on{background:linear-gradient(90deg,color-mix(in srgb,var(--pitch) 28%,transparent),transparent);color:var(--ink);box-shadow:inset 3px 0 0 var(--pitch)}
+.badge{position:absolute;right:8px;top:50%;transform:translateY(-50%);min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--red);color:#fff;font:800 11px var(--body);font-style:normal;display:grid;place-items:center}
+.badge.pulse{animation:pulse 1s ease-in-out infinite}
+@keyframes pulse{50%{transform:translateY(-50%) scale(1.25)}}
+.main{min-width:0}
+.main>.banner:first-child,.main>.simhead:first-child{margin-top:0}
+.vhead{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 12px}.vhead h2{margin:0;font-size:clamp(26px,4vw,38px)}
+.simhead{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:16px 18px;border-radius:18px;border:1px solid var(--line);background:linear-gradient(120deg,color-mix(in srgb,var(--pitch) 16%,var(--surface)),var(--surface))}
+.simhead h2{margin:2px 0 0;font-size:clamp(26px,4vw,40px)}.simhead .kick{font:800 12px var(--display);letter-spacing:.18em;text-transform:uppercase;color:var(--gold)}.simhead p{margin:4px 0 0}
+.simhead .clock{font-size:30px}
+.subtabs{display:flex;gap:6px;margin:16px 0 4px;overflow-x:auto;padding-bottom:2px}
+.subtabs button{flex:none;border:1px solid var(--line);background:var(--surface);color:var(--muted);padding:8px 16px;border-radius:999px;font-weight:800}
+.subtabs button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+details.missions>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px}
+details.missions>summary::-webkit-details-marker{display:none}
+details.missions>summary::after{content:"▾";margin-left:auto;color:var(--muted)}details.missions[open]>summary::after{content:"▴"}
+.sheet{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.55);display:flex;align-items:flex-end}
+.sheetbox{width:100%;max-height:70vh;overflow:auto;background:var(--bg2);border-top:1px solid var(--line);border-radius:22px 22px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.sheetbox.col{grid-template-columns:1fr}
+.sheetbox .nv{flex-direction:column;gap:4px;padding:12px 6px;background:var(--surface);border:1px solid var(--line);justify-content:center;align-items:center;text-align:center}
+.sheetbox .nv .badge{top:8px;right:8px;transform:none}
+.sheetbox .themes{justify-content:center}.sheetbox .th span{display:inline}
+.mnav{display:none!important}
+/* ================= celular ================= */
+@media (max-width:760px){
+  .wrap{padding-left:10px;padding-right:10px}
+  .shell{display:block;margin-top:10px}
+  .mnav2{position:fixed;left:0;right:0;bottom:0;z-index:46;display:grid;grid-template-columns:repeat(5,1fr);background:rgba(8,10,20,.96);backdrop-filter:blur(10px);border-top:1px solid var(--line);padding:5px 4px calc(5px + env(safe-area-inset-bottom))}
+  .mnav2 .nv{flex-direction:column;gap:1px;padding:5px 0;justify-content:center;align-items:center;font-size:10.5px}
+  .mnav2 .nv .ic{font-size:20px;width:auto}
+  .mnav2 .nv.on{box-shadow:none;background:rgba(255,255,255,.08)}
+  .mnav2 .badge{top:2px;right:calc(50% - 22px);transform:none;min-width:16px;height:16px;font-size:10px}
+  .mnav2 .badge.pulse{animation:none}
+  .top .tm{gap:6px;flex-wrap:nowrap;padding-top:6px;padding-bottom:6px}
+  .top .tm .chip{padding:4px 8px;font-size:12px}.top .tm .chip b{font-size:15px}.top .tm .chip.ph{max-width:96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .top .tm .brand svg{width:30px;height:30px}
+  .banner{padding:14px;margin:6px 0 10px;border-radius:16px}.banner h2{font-size:28px!important}.banner p{font-size:13px;margin-top:4px}.banner .wm{display:none}
+  .sec{margin:20px 0 10px}.sec h2{font-size:24px}
+  .side,.grid2,.grid3,.totyw{grid-template-columns:minmax(0,1fr)!important}
+  .cards.three,.cards{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px}
+  .pc{padding:8px 8px 10px;border-radius:16px;gap:4px}
+  .pc .ovr{font-size:36px}.pc .pos{font-size:13px}.pc .mid{min-height:88px}.pc .photo{width:min(82px,100%)}
+  .pc .nm{font-size:16px}.pc .meta{font-size:11px}.pc .bars{font-size:10px}.pc .bars b{font-size:14px}.pc .price{font-size:22px}.pc .shnum{font-size:22px}
+  .pc .tits,.pc .cmarks{gap:3px}.tit,.cmark{font-size:10px!important;padding:2px 6px!important}
+  .pc .btn{min-height:38px;padding:8px 6px;font-size:13px}
+  .calstrip{display:flex;overflow-x:auto;gap:6px;scroll-snap-type:x mandatory;padding-bottom:4px;margin:10px 0 4px}
+  .cal{flex:none;width:118px;min-height:86px;scroll-snap-align:start;padding:8px}.cal b{font-size:16px}
+  .simhead{padding:12px}.simhead .clock{font-size:22px}
+  .tbl{font-size:12.5px}.tbl td,.tbl th{padding:6px 4px}
+  .mgrs{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  .live{padding:12px}.lsc{font-size:44px}.lteam b{font-size:16px}
+  .reactbar{bottom:74px}
+  .wrap{padding-bottom:140px}
+}
+@media (max-width:1500px){.top .steps{display:none}}
+.top .wrap{flex-wrap:nowrap}
+.top .wrap>*{flex-shrink:0}.top .wrap>.spacer{flex-shrink:1}
+.cal b{font-size:clamp(13px,1.15vw,19px);letter-spacing:-.01em}
+@media (hover:none){.nv:hover{background:transparent;color:var(--muted)}.nv.on:hover{color:var(--ink)}}
+@media (max-width:760px){.tbl.lgt th:nth-child(5),.tbl.lgt td:nth-child(5),.tbl.lgt th:nth-child(6),.tbl.lgt td:nth-child(6),.tbl.lgt th:nth-child(7),.tbl.lgt td:nth-child(7){display:none}}
+.acct{display:grid;gap:8px;padding:14px;border-radius:16px;border:1px dashed var(--line);background:rgba(255,255,255,.03)}
+.acct.on{border-style:solid;border-color:color-mix(in srgb,var(--pitch) 50%,var(--line))}
+.acct h3{margin:0}.acct p{margin:0}
+.keyrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.keyrow code{font:800 20px ui-monospace,Consolas,monospace;letter-spacing:.06em;padding:8px 12px;border-radius:10px;background:#000a;border:1px solid var(--line)}
+.flash.invite{font-size:16px;border-color:var(--gold)}
+.rstep p{margin:6px 0 0}
+.ondot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#5d6b84;box-shadow:0 0 0 2px rgba(0,0,0,.3);flex:none}
+.ondot.on{background:#19e68c;box-shadow:0 0 8px #19e68c}
+.tip{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;margin:10px 0;padding:12px 14px;border-radius:16px;border:1px solid rgba(247,201,72,.5);background:linear-gradient(90deg,rgba(247,201,72,.12),transparent)}
+.tip>span{font-size:26px}
+@media (max-width:760px){.tip{grid-template-columns:auto 1fr}.tip>.col{grid-column:1/-1;flex-direction:row}}
+.pitchbox.tac .pp .vl{font:800 9.5px var(--body);color:#ffe9a3;background:rgba(0,0,0,.55);padding:0 5px;border-radius:6px}
+.btn.login{text-decoration:none;display:inline-flex;align-items:center;gap:8px;font-weight:800}
+.btn.login.dc{background:#5865F2;border-color:#5865F2;color:#fff}.btn.login.gg{background:#fff;color:#1f1f1f;border-color:#ddd}
+.btn.login.dc::before{content:"🎮"}.btn.login.gg::before{content:"G";font:900 16px Arial;color:#4285F4}
+.rematch{border-color:var(--gold)}
+/* ---- tela de carregamento ---- */
+.boot{min-height:80vh;display:grid;place-items:center;text-align:center;gap:14px;padding:40px 20px}
+.boot svg{width:96px;height:96px;animation:float 2.4s ease-in-out infinite}
+.boot b{display:block;font:900 34px var(--display);letter-spacing:.04em}.boot b i{font-style:normal;color:var(--gold)}
+.boot .bar{width:min(320px,80vw);height:8px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden;margin:14px auto 8px}
+.boot .bar i{display:block;height:100%;width:40%;border-radius:99px;background:linear-gradient(90deg,#00e5ff,#ff2bd6);animation:bootbar 1.2s ease-in-out infinite}
+@keyframes bootbar{0%{transform:translateX(-110%)}100%{transform:translateX(260%)}}
+.boot small{color:#8d9bb4}
+
+/* ranking entre amigos */
+.rank{display:grid;gap:8px}
+.rk{display:grid;grid-template-columns:44px 44px 1fr auto;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.03)}
+.rk.me{border-color:color-mix(in srgb,var(--gold) 60%,var(--line));background:color-mix(in srgb,var(--gold) 8%,transparent)}
+.rk.p1{box-shadow:inset 3px 0 0 var(--gold)}.rk.p2{box-shadow:inset 3px 0 0 var(--silver)}.rk.p3{box-shadow:inset 3px 0 0 var(--bronze)}
+.rk .rp{font-size:22px;text-align:center}
+.rav{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;overflow:hidden;background:linear-gradient(135deg,var(--blue),var(--violet));font-weight:900}
+.rav img{width:100%;height:100%;object-fit:cover}
+.rn{display:grid;min-width:0}.rn b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rs{display:flex;gap:12px}.rs span{display:grid;text-align:center;font-size:11px;color:var(--muted);min-width:46px}.rs b{font-size:20px;color:var(--text)}
+.rs span.on b{color:var(--gold)}
+@media (max-width:760px){.rk{grid-template-columns:34px 38px 1fr}.rs{grid-column:1/-1;justify-content:space-around}.rav{width:36px;height:36px}}
+
+/* ===== Sintonia: peças próprias (por cima da base do Prancheta FC, tema eSports) ===== */
+:root,[data-theme=neon]{--gold:#00e5ff;--gold-ink:#04020a;--mag:#ff2bd6;--cy:#00e5ff}
+.brand b,.hbrand b{background:linear-gradient(90deg,var(--cy),var(--mag));-webkit-background-clip:text;background-clip:text;color:transparent}
+.chip b{color:var(--cy)}
+.chip.ph{color:#ffc4f3;border-color:rgba(255,43,214,.4)}
+.kick{color:var(--cy)!important}
+.seg button.on{background:linear-gradient(90deg,var(--cy),#7aa8ff);color:#04020a;border-color:transparent}
+.av{font-style:normal;font-size:14px;line-height:1}
+.off{opacity:.45}
+.wrapchips{gap:6px}
+.spacer{flex:1}
+
+/* herói */
+.hero2.sin::after{background:repeating-linear-gradient(90deg,rgba(0,229,255,.09) 0 2px,transparent 2px 46px),repeating-linear-gradient(0deg,rgba(255,43,214,.07) 0 2px,transparent 2px 46px);border-top:2px solid rgba(0,229,255,.25)}
+.hero2.sin h1 em{background:linear-gradient(90deg,var(--cy),#b48bff 50%,var(--mag));-webkit-background-clip:text;background-clip:text;color:transparent}
+.demo{display:grid;gap:16px;justify-items:center;align-self:center}
+.dth{display:grid;gap:8px;width:min(100%,420px);padding:14px 16px;border-radius:16px;background:rgba(10,5,22,.75);border:1px solid rgba(0,229,255,.3);box-shadow:0 0 30px rgba(0,229,255,.12)}
+.dth small{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.12em}
+.dth b{font:900 30px/.95 var(--display);text-transform:uppercase}
+.dcards{display:flex;gap:12px;justify-content:center}
+.dc{display:grid;justify-items:center;gap:6px;animation:rise .7s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--d)*.18s)}
+.dc .ans{font-weight:800;font-size:15px}
+.dc small{color:var(--muted);font-size:12px}
+@keyframes rise{from{opacity:0;transform:translateY(24px) rotate(-4deg)}to{opacity:1;transform:none}}
+.mq i{font:normal 18px system-ui}
+.mq em{font-style:normal;font:900 16px var(--display);color:var(--cy)}
+
+/* escala do tema */
+.scale{display:flex;align-items:center;gap:10px;font-size:13px;color:#d9dcf5}
+.scale span{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.scale span b{font:900 18px var(--display);padding:1px 8px;border-radius:7px;background:rgba(0,229,255,.16);color:var(--cy)}
+.scale span.r b{background:rgba(255,43,214,.16);color:var(--mag)}
+.scale i{flex:1;height:6px;border-radius:9px;background:linear-gradient(90deg,var(--cy),#b48bff,var(--mag));box-shadow:0 0 14px rgba(180,139,255,.45);min-width:30px}
+
+/* cartas secretas */
+.ncard,.tcard{--k:var(--cy);position:relative;width:96px;height:128px;border-radius:16px;display:grid;place-items:center;align-content:center;gap:8px;flex:none;
+  background:radial-gradient(120% 80% at 50% 0%,color-mix(in srgb,var(--k) 38%,transparent),transparent 70%),linear-gradient(180deg,#1a0f33,#0a0516);
+  border:2px solid var(--k);box-shadow:0 0 22px color-mix(in srgb,var(--k) 40%,transparent),inset 0 0 0 1px rgba(255,255,255,.05)}
+.ncard b{font:900 52px/1 var(--display);color:#fff;text-shadow:0 0 18px var(--k)}
+.ncard .gauge{width:70%;height:6px;border-radius:9px;background:rgba(255,255,255,.1);overflow:hidden}
+.ncard .gauge i{display:block;height:100%;background:var(--k);border-radius:9px}
+.ncard small,.tcard small{position:absolute;bottom:-22px;left:50%;transform:translateX(-50%);font-size:11px;color:var(--muted);white-space:nowrap;text-transform:uppercase;letter-spacing:.08em}
+.ncard.hid,.tcard.hid{background:repeating-linear-gradient(45deg,#160c2c 0 10px,#110a22 10px 20px);box-shadow:none}
+.ncard.hid b,.tcard.hid b{color:#4a3a78;text-shadow:none}
+.tcard b{font:900 64px/1 var(--display);color:var(--k);text-shadow:0 0 22px var(--k)}
+.ncard.xs{width:46px;height:56px;border-radius:10px;gap:3px;border-width:1.5px}
+.ncard.xs b{font-size:24px}.ncard.xs .gauge{height:3px}
+.tcard.sm{width:64px;height:80px}.tcard.sm b{font-size:42px}
+.mini-cards{display:flex}.mini-cards > *{width:54px;height:72px;border-radius:11px}
+.mini-cards > * + *{margin-left:-16px;transform:rotate(8deg) translateY(4px)}
+.mini-cards > :first-child{transform:rotate(-6deg)}
+.mini-cards .ncard b{font-size:28px}.mini-cards .tcard b{font-size:36px}.mini-cards .gauge{height:3px}
+.tchip{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:7px;font:900 16px var(--display);color:#08020f;background:var(--k)}
+.d2{animation-delay:.45s!important}
+
+/* modos e categorias (início) */
+.modes .mode{gap:14px}
+.mode h3{font-size:34px}
+.m-esc{border-color:rgba(0,229,255,.35)!important}.m-tier{border-color:rgba(255,43,214,.35)!important}
+ol.steps2{margin:0;padding-left:20px;display:grid;gap:6px;color:#d9dcf5}
+.catgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.cat{position:relative;display:grid;gap:4px;padding:14px;border-radius:14px;background:var(--surface);border:1px solid var(--line)}
+.cat i{font-style:normal;font-size:26px}
+.cat b{font:900 20px var(--display);text-transform:uppercase}
+.cat small{color:var(--muted);font-size:12px;line-height:1.35}
+.cat em{position:absolute;top:12px;right:14px;font-style:normal;font:900 22px var(--display);color:var(--cy)}
+.avs{display:flex;flex-wrap:wrap;gap:6px}
+.avs button{width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--bg2);font-size:20px;padding:0}
+.avs button.on{border-color:var(--cy);box-shadow:0 0 12px rgba(0,229,255,.45);background:rgba(0,229,255,.12)}
+.pi{font-size:30px}
+
+/* sala de espera */
+.modepick .mp{display:grid;justify-items:start;gap:8px;padding:16px;border-radius:16px;border:1px solid var(--line);background:var(--bg2);text-align:left;min-height:150px}
+.modepick .mp b{font:900 28px var(--display);text-transform:uppercase}
+.modepick .mp small{color:var(--muted)}
+.modepick .mp.on{border-color:var(--cy);background:linear-gradient(160deg,rgba(0,229,255,.14),rgba(255,43,214,.08));box-shadow:0 0 24px rgba(0,229,255,.18)}
+.modepick .mp:disabled{cursor:default}
+.catpick{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
+.catpick button{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg2);opacity:.5;text-align:left;min-height:42px}
+.catpick button i{font-style:normal;font-size:18px}
+.catpick button span{flex:1;font-weight:700;font-size:13px}
+.catpick button em{font-style:normal;font-size:12px;color:var(--muted)}
+.catpick button.on{opacity:1;border-color:rgba(0,229,255,.5);background:rgba(0,229,255,.08)}
+.catpick button:disabled{cursor:default}
+.people{display:grid;gap:6px}
+.people > div{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:10px;background:var(--bg2)}
+.people .tagw{font-size:14px;padding:4px 12px}
+
+/* banner do tema */
+.theme{position:relative;margin-top:16px;padding:20px 22px;border-radius:22px;overflow:hidden;isolation:isolate;display:grid;gap:12px;
+  background:radial-gradient(90% 120% at 100% 0%,rgba(255,43,214,.22),transparent 60%),radial-gradient(70% 120% at 0% 100%,rgba(0,229,255,.18),transparent 60%),linear-gradient(160deg,#170b30,#07030f);border:1px solid rgba(0,229,255,.3)}
+.theme .tk{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13px;color:#cfd3ee;font-weight:700}
+.theme .tk .clock{margin-left:auto}
+.theme h1{font:900 clamp(34px,5.6vw,64px)/.92 var(--display);text-transform:uppercase}
+.lives{display:inline-flex;align-items:center;gap:4px;font-size:15px;padding:3px 10px;border-radius:999px;background:rgba(255,77,97,.12);border:1px solid rgba(255,77,97,.4)}
+.lives b{font:900 18px var(--display);color:#ff8a98;margin-left:4px}
+.hosttools{gap:8px}
+.custom{align-items:end;padding:12px;border-radius:14px;background:rgba(0,0,0,.3);border:1px dashed rgba(0,229,255,.35)}
+
+/* respostas */
+.mycards{display:grid;gap:12px}
+.myc{display:flex;gap:22px;align-items:center;padding:20px 18px 28px}
+.myc .ncard,.myc .tcard{width:116px;height:150px}.myc .ncard b{font-size:64px}.myc .tcard b{font-size:80px}
+.sent{display:grid;gap:4px;justify-items:start}
+.sent b{font:900 30px var(--display);text-transform:uppercase}
+.stat{display:inline-flex;align-items:center;gap:4px;font-size:13px;color:var(--muted)}
+.stat.done{color:var(--pitch)}
+@media (max-width:560px){.myc{flex-direction:column;align-items:stretch}.myc > .ncard,.myc > .tcard{align-self:center}}
+
+/* escada de ordenar */
+.ladder{display:grid;gap:6px;margin-top:12px}
+.lend{font:900 15px var(--display);text-transform:uppercase;letter-spacing:.06em;padding:6px 12px;border-radius:10px;display:flex;gap:8px;align-items:center}
+.lend b{font-size:18px}
+.lend.lo{color:var(--cy);background:rgba(0,229,255,.08)}.lend.hi{color:var(--mag);background:rgba(255,43,214,.08)}
+.orow{display:flex;align-items:center;gap:12px;padding:8px 10px;border-radius:14px;background:var(--surface);border:1px solid var(--line);cursor:pointer;user-select:none;transition:border-color .15s,background .15s,transform .15s}
+.orow .pos{width:26px;text-align:center;font:900 20px var(--display);color:var(--muted)}
+.orow .ghostc{width:46px;height:56px;flex:none;border-radius:10px;display:grid;place-items:center;font:900 22px var(--display);color:#4a3a78;background:repeating-linear-gradient(45deg,#160c2c 0 8px,#110a22 8px 16px);border:1.5px solid #2c1c52}
+.otxt{flex:1;display:grid;gap:4px;justify-items:start}
+.otxt b{font:800 19px/1.15 var(--body)}
+.arrows{display:flex;flex-direction:column;gap:4px}
+.arrows .btn{min-height:30px;padding:2px 10px}
+.orow.sel{border-color:var(--cy);background:rgba(0,229,255,.1);box-shadow:0 0 18px rgba(0,229,255,.25);transform:scale(1.01)}
+.orow.target:hover{border-color:rgba(255,43,214,.6)}
+.orow.moved{animation:blink 1.2s}
+@keyframes blink{0%{background:rgba(255,43,214,.25)}100%{background:var(--surface)}}
+.orow.rv{cursor:default;opacity:.55}.orow.rv.on{opacity:1}
+.orow.bad{border-color:rgba(255,77,97,.7);background:rgba(255,77,97,.1)}
+.orow.good{border-color:rgba(25,195,125,.5)}
+.orow .mark{font:900 26px var(--display)}.orow.bad .mark{color:var(--red)}.orow.good .mark{color:var(--pitch)}
+.ref{gap:10px;margin-top:10px}
+.refc{display:inline-flex;align-items:center;gap:8px;font-weight:800}
+.readybar{margin-top:16px}
+.result{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:16px 18px;border-radius:16px;margin-top:14px;border:1px solid}
+.result b{font:900 30px var(--display);text-transform:uppercase}
+.result.good{border-color:rgba(25,195,125,.6);background:rgba(25,195,125,.1)}
+.result.near{border-color:rgba(255,210,63,.6);background:rgba(255,210,63,.08)}
+.result.bad{border-color:rgba(255,77,97,.6);background:rgba(255,77,97,.1)}
+.mineorder{display:flex;flex-wrap:wrap;gap:8px}
+.mineorder span{display:inline-flex;align-items:center;gap:8px;padding:4px 10px 4px 4px;border-radius:12px;border:1px solid;font-weight:700;font-size:14px}
+.mineorder .ok{border-color:rgba(25,195,125,.6)}.mineorder .near{border-color:rgba(255,210,63,.6)}.mineorder .bad{border-color:rgba(255,77,97,.6)}
+
+/* placar e lateral */
+.board{display:grid;gap:5px}
+.board > div{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:10px;background:var(--bg2)}
+.board > div.mine{outline:1px solid var(--cy)}
+.board .pos{width:22px;font:900 18px var(--display);color:var(--muted)}
+.board b.num{font-size:22px}
+.hist{display:grid;gap:4px;font-size:13px}
+.hist > div{display:flex;gap:8px;align-items:baseline}
+.hist .el{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hist.big{font-size:15px}
+
+/* tier list */
+.tiers{display:grid;gap:4px;border-radius:14px;overflow:hidden;border:1px solid var(--line)}
+.trow{display:flex;min-height:64px;background:var(--surface)}
+.trow .tl{width:64px;flex:none;display:grid;place-items:center;font:900 34px var(--display);color:#08020f;background:var(--k)}
+.titems{flex:1;display:flex;flex-wrap:wrap;gap:6px;padding:8px;align-content:center}
+.titem{display:grid;gap:1px;padding:6px 12px;border-radius:10px;background:var(--bg2);border:1px solid var(--c);font-weight:800;font-size:15px}
+.titem small{font-size:11px;font-weight:600;color:var(--muted)}
+.titem.hit small{color:var(--pitch)}
+.titem.hl{box-shadow:0 0 0 2px var(--cy)}
+.vcard{display:grid;gap:12px;justify-items:center;text-align:center;padding:22px}
+.vcard .vtop{display:flex;align-items:center;gap:10px;width:100%}
+.vcard .big{font:900 clamp(34px,6vw,60px)/1 var(--display);text-transform:uppercase}
+.vbtns{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-top:12px}
+.vbtns button{aspect-ratio:1;max-height:92px;border-radius:14px;border:2px solid var(--k);background:color-mix(in srgb,var(--k) 12%,var(--bg2));font:900 clamp(30px,6vw,48px) var(--display);color:var(--k);transition:transform .1s}
+.vbtns button:active{transform:scale(.95)}
+.vbtns button.on{background:var(--k);color:#08020f;box-shadow:0 0 26px var(--k)}
+.vres{display:flex;gap:40px;justify-content:center;flex-wrap:wrap}
+.vres > div{display:grid;justify-items:center;gap:8px}
+.vres small{color:var(--muted);text-transform:uppercase;letter-spacing:.08em;font-size:12px}
+.bars{display:grid;gap:5px;width:100%;text-align:left}
+.bars > div{display:grid;grid-template-columns:34px 1fr;align-items:center;gap:8px;position:relative}
+.bars .tl{display:grid;place-items:center;height:28px;border-radius:7px;font:900 18px var(--display);color:#08020f;background:var(--k)}
+.bars i{display:block;height:28px;border-radius:7px;background:color-mix(in srgb,var(--k) 55%,transparent);min-width:3px;transition:width .6s}
+.bars .who{position:absolute;left:46px;font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:calc(100% - 50px)}
+
+/* fim */
+.endhero{margin-top:16px;padding:30px 24px;border-radius:26px;text-align:center;display:grid;gap:12px;justify-items:center;
+  background:radial-gradient(80% 120% at 50% 0%,rgba(0,229,255,.22),transparent 60%),linear-gradient(160deg,#170b30,#07030f);border:1px solid rgba(0,229,255,.35)}
+.endhero.bad{background:radial-gradient(80% 120% at 50% 0%,rgba(255,77,97,.25),transparent 60%),linear-gradient(160deg,#1d0a1a,#07030f);border-color:rgba(255,77,97,.4)}
+.endhero h1{font:900 clamp(40px,7vw,80px)/.9 var(--display);text-transform:uppercase}
+.endhero p{margin:0;color:#d9dcf5}
+.podium{width:min(640px,100%);margin-top:10px}
+.podium .pd .av{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;font-size:28px;background:rgba(0,0,0,.35);border:2px solid var(--c);font-weight:900}
+.podium .pd b{font:900 22px var(--display);text-transform:uppercase}
+.podium .pd i{font-style:normal;font:900 34px var(--display);color:var(--c)}
+.podium .p3{min-height:170px}
+@media (max-width:760px){.vbtns{grid-template-columns:repeat(3,1fr)}.theme{padding:16px}.orow .otxt b{font-size:17px}.dcards .ncard{width:80px;height:108px}}
+.catpick button span{overflow:hidden;text-overflow:ellipsis}
+@media (max-width:760px){.top .wrap{gap:8px;flex-wrap:nowrap}.top .btn.sm{padding:6px 9px}}
+
+/* ===================== v2: visual mais rico ===================== */
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(600px 400px at var(--mx,70%) 30%,rgba(255,43,214,.07),transparent 70%),radial-gradient(700px 500px at 20% 90%,rgba(0,229,255,.06),transparent 70%);animation:drift 18s ease-in-out infinite alternate}
+@keyframes drift{from{--mx:70%;transform:translateY(0)}to{transform:translateY(-30px)}}
+.card{backdrop-filter:blur(6px)}
+
+/* verso da carta */
+.cback{position:relative;width:96px;height:128px;border-radius:16px;flex:none;display:grid;place-items:center;overflow:hidden;
+  background:radial-gradient(circle at 50% 50%,rgba(255,43,214,.25),transparent 60%),repeating-linear-gradient(45deg,rgba(0,229,255,.12) 0 2px,transparent 2px 10px),repeating-linear-gradient(-45deg,rgba(255,43,214,.12) 0 2px,transparent 2px 10px),linear-gradient(160deg,#1b0d38,#0a0516);
+  border:2px solid rgba(180,139,255,.55);box-shadow:inset 0 0 0 4px rgba(10,5,22,.9),inset 0 0 0 5px rgba(0,229,255,.25)}
+.cback span{width:46%;opacity:.9;filter:drop-shadow(0 0 8px rgba(0,229,255,.5))}
+.cback span svg{width:100%;height:auto;display:block}
+.cback.xs{width:46px;height:56px;border-radius:10px;border-width:1.5px;box-shadow:inset 0 0 0 2px rgba(10,5,22,.9)}
+.cback.sm{width:64px;height:80px;border-radius:12px}
+
+/* virada 3D */
+.flip{position:relative;width:46px;height:56px;flex:none;perspective:500px}
+.flip > *{position:absolute;inset:0;backface-visibility:hidden;transition:none}
+.flip > .ncard{transform:rotateY(180deg)}
+.flip.open > .cback{transform:rotateY(180deg)}
+.flip.open > .ncard{transform:rotateY(0)}
+.orow.now .flip.open > .cback{animation:flipA .9s cubic-bezier(.3,.7,.2,1) both;animation-delay:inherit}
+.orow.now .flip.open > .ncard{animation:flipB .9s cubic-bezier(.3,.7,.2,1) both;animation-delay:inherit}
+@keyframes flipA{0%{transform:rotateY(0)}100%{transform:rotateY(180deg)}}
+@keyframes flipB{0%{transform:rotateY(-180deg)}100%{transform:rotateY(0)}}
+.deal{animation:deal 1s cubic-bezier(.2,.8,.2,1) both;perspective:600px}
+@keyframes deal{0%{transform:translateY(-60px) rotateY(180deg) scale(.7);opacity:0}60%{opacity:1}100%{transform:none}}
+
+/* escada: trilho do termômetro, maior no topo */
+.ladder{position:relative;display:grid;gap:8px;margin-top:14px;padding-left:22px}
+.ladder .rail{position:absolute;left:0;top:6px;bottom:6px;width:8px;border-radius:9px;background:linear-gradient(180deg,var(--mag),#b48bff 50%,var(--cy));box-shadow:0 0 18px rgba(180,139,255,.5)}
+.ladder .rail i{position:absolute;inset:0;border-radius:9px;background:linear-gradient(180deg,transparent,rgba(255,255,255,.5) 50%,transparent);background-size:100% 40%;background-repeat:no-repeat;animation:railrun 3s linear infinite}
+@keyframes railrun{from{background-position:0 -40%}to{background-position:0 140%}}
+.lend{position:relative;justify-content:flex-start;font-size:15px;padding:10px 14px;border-radius:12px;border:1px solid}
+.lend span{margin-left:auto;font:700 11px var(--body);letter-spacing:.12em;opacity:.7}
+.lend.hi{color:var(--mag);background:linear-gradient(90deg,rgba(255,43,214,.18),rgba(255,43,214,.03));border-color:rgba(255,43,214,.35)}
+.lend.lo{color:var(--cy);background:linear-gradient(90deg,rgba(0,229,255,.18),rgba(0,229,255,.03));border-color:rgba(0,229,255,.35)}
+.lend b{font-size:22px}
+.orow{position:relative;padding:10px 12px;border-radius:16px;background:linear-gradient(90deg,color-mix(in srgb,var(--c,#555) 10%,transparent),transparent 45%),linear-gradient(180deg,#160d2c,#0f0820);border:1px solid #2c1c52;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+.orow::before{content:"";position:absolute;left:-17px;top:50%;width:13px;height:2px;background:rgba(180,139,255,.5)}
+.orow::after{content:"";position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:3px;background:var(--c,#555)}
+.orow .pos{width:34px;font-size:18px}
+.orow.mine{border-color:rgba(0,229,255,.45)}
+.orow:not(.rv):hover{border-color:#4a3a78;transform:translateX(2px)}
+.orow.sel{border-color:var(--cy);background:linear-gradient(90deg,rgba(0,229,255,.18),rgba(0,229,255,.04));box-shadow:0 0 0 1px var(--cy),0 0 26px rgba(0,229,255,.35);transform:scale(1.015)}
+.orow.target{border-style:dashed}
+.otxt b{font-size:20px}
+.tip{display:flex;gap:12px;align-items:flex-start;margin-top:14px;padding:12px 16px;border-radius:14px;background:linear-gradient(90deg,rgba(180,139,255,.12),rgba(180,139,255,.03));border:1px solid rgba(180,139,255,.3);font-size:14px}
+.tip > span{font-size:20px}
+
+/* revelação */
+.revprog{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 16px;border-radius:14px;background:var(--surface);border:1px solid var(--line)}
+.revprog .dots{display:flex;gap:5px}
+.revprog .dots i{width:14px;height:14px;border-radius:50%;background:#2c1c52;border:1px solid #4a3a78}
+.revprog .dots i.on{background:var(--pitch);border-color:var(--pitch);box-shadow:0 0 10px var(--pitch)}
+.revprog .dots i.bad{background:var(--red);border-color:var(--red);box-shadow:0 0 10px var(--red)}
+.revprog > span{font:900 18px var(--display);text-transform:uppercase}
+.revprog .clock{font-size:20px;margin-left:auto}
+.orow.rv{opacity:.6}
+.orow.rv.on{opacity:1}
+.orow.rv.next{opacity:1;border-color:rgba(255,210,63,.6);box-shadow:0 0 0 1px rgba(255,210,63,.3),0 0 22px rgba(255,210,63,.15);animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 1px rgba(255,210,63,.5),0 0 34px rgba(255,210,63,.3)}}
+.orow.rv.slot{opacity:.4}
+.orow.now{animation:spot 1.4s ease-out both}
+@keyframes spot{0%{transform:scale(1.06);box-shadow:0 0 0 2px #fff,0 0 60px rgba(255,255,255,.5)}100%{transform:none}}
+.orow.now.bad{animation:shake .6s .45s both,spot 1.4s ease-out both}
+@keyframes shake{0%,100%{transform:none}20%{transform:translateX(-10px)}40%{transform:translateX(9px)}60%{transform:translateX(-6px)}80%{transform:translateX(4px)}}
+.orow.bad{background:linear-gradient(90deg,rgba(255,77,97,.25),rgba(255,77,97,.05));border-color:rgba(255,77,97,.75)}
+.orow.good{border-color:rgba(25,195,125,.55)}
+.orow .mark{font-size:24px}.orow .mark.nx{font-size:18px;animation:pulse 1s infinite}
+.result.pop,.card.pop{animation:popin .6s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes popin{from{transform:scale(.85);opacity:0}to{transform:none;opacity:1}}
+.lives i{font-style:normal;display:inline-block;animation:beat 1.6s ease-in-out infinite}
+.lives i:nth-child(2){animation-delay:.15s}.lives i:nth-child(3){animation-delay:.3s}
+@keyframes beat{0%,70%,100%{transform:scale(1)}80%{transform:scale(1.2)}}
+.lives.hurt{animation:shake .5s both;background:rgba(255,77,97,.35)}
+
+/* banner do tema com equalizador */
+.theme{padding-bottom:22px}
+.eq{position:absolute;inset:auto 0 0 0;height:70%;display:flex;align-items:flex-end;gap:4px;padding:0 10px;z-index:-1;opacity:.2;mask-image:linear-gradient(0deg,#000,transparent);-webkit-mask-image:linear-gradient(0deg,#000,transparent)}
+.eq i{flex:1;height:var(--h);border-radius:3px 3px 0 0;background:linear-gradient(0deg,var(--cy),var(--mag));transform-origin:bottom;animation:eq 1.8s ease-in-out infinite alternate;animation-delay:calc(var(--d) * -1)}
+@keyframes eq{0%{transform:scaleY(.25)}100%{transform:scaleY(1)}}
+.theme h1{text-shadow:0 0 30px rgba(180,139,255,.35)}
+
+/* vinheta de rodada */
+.vin{position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:20px;background:radial-gradient(circle at 50% 50%,rgba(40,10,80,.92),rgba(4,2,10,.97));animation:vinbg 2.6s both;cursor:pointer}
+@keyframes vinbg{0%{opacity:0}10%,82%{opacity:1}100%{opacity:0;visibility:hidden}}
+.vinbox{display:grid;gap:14px;justify-items:center;text-align:center;width:min(820px,100%);animation:vinin 2.6s cubic-bezier(.2,.8,.2,1) both}
+@keyframes vinin{0%{transform:scale(.6);opacity:0;filter:blur(10px)}18%{transform:scale(1.04);opacity:1;filter:none}26%,82%{transform:none}100%{transform:scale(1.1);opacity:0}}
+.vinbox .kick{font-size:16px}
+.vincat{font:800 18px var(--body);padding:6px 16px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15)}
+.vinbox h1{font:900 clamp(44px,9vw,110px)/.9 var(--display);text-transform:uppercase;background:linear-gradient(90deg,var(--cy),#fff 50%,var(--mag));-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 30px rgba(180,139,255,.5))}
+.vinbox .scale{width:min(560px,100%);font-size:15px}
+
+/* confete */
+.confetti{position:fixed;inset:0;pointer-events:none;z-index:90;overflow:hidden}
+.confetti i{position:absolute;top:-20px;width:9px;height:14px;border-radius:2px;animation:fall linear both}
+@keyframes fall{to{transform:translate(var(--x),110vh) rotate(var(--r))}}
+
+/* tier list mais bonita */
+.tiers{gap:6px;border:0;background:transparent}
+.trow{border-radius:14px;overflow:hidden;border:1px solid #2c1c52;background:linear-gradient(90deg,color-mix(in srgb,var(--k,#555) 8%,#120a24),#0e0820)}
+.trow .tl{background:linear-gradient(160deg,color-mix(in srgb,var(--k) 85%,#fff),var(--k));text-shadow:0 1px 0 rgba(255,255,255,.4);box-shadow:inset -6px 0 12px rgba(0,0,0,.15)}
+.titem{background:linear-gradient(180deg,#1d1238,#140b29);box-shadow:0 4px 12px rgba(0,0,0,.25);animation:popin .5s both}
+.vcard{position:relative;overflow:hidden;background:radial-gradient(80% 100% at 50% 0%,color-mix(in srgb,var(--c,#888) 22%,transparent),transparent 70%),linear-gradient(180deg,#170c2e,#0d0720)!important;border-color:color-mix(in srgb,var(--c,#888) 50%,#2c1c52)!important}
+.vcard .big{text-shadow:0 0 30px color-mix(in srgb,var(--c,#fff) 50%,transparent);padding:10px 0}
+.vbtns button{box-shadow:0 8px 20px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.08)}
+.vbtns button:hover{transform:translateY(-3px);box-shadow:0 0 24px color-mix(in srgb,var(--k) 55%,transparent)}
+.vres .tcard{animation:flipT .9s cubic-bezier(.3,.7,.2,1) both}
+.vres > div + div .tcard{animation-delay:.6s}
+@keyframes flipT{0%{transform:rotateY(90deg) scale(.8);opacity:0}100%{transform:none;opacity:1}}
+@media (max-width:760px){.ladder{padding-left:16px}.orow::before{left:-12px;width:9px}.orow .pos{width:26px;font-size:15px}.otxt b{font-size:17px}.lend span{display:none}}
+@media (prefers-reduced-motion:reduce){.eq i,.ladder .rail i,.lives i,body::before{animation:none}}
+</style></head><body data-theme="neon">
+<div id="app"><div class="boot"><div><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><defs><linearGradient id="g" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#00e5ff"/><stop offset="1" stop-color="#ff2bd6"/></linearGradient></defs><rect x="8" y="8" width="104" height="104" rx="28" fill="#110a22" stroke="url(#g)" stroke-width="5"/><path d="M28 78a32 32 0 0 1 64 0" fill="none" stroke="url(#g)" stroke-width="10" stroke-linecap="round" stroke-dasharray="2 9.5"/><path d="M60 78 L80 52" stroke="#fff" stroke-width="5" stroke-linecap="round"/><circle cx="60" cy="78" r="7" fill="#fff"/><path d="M30 96q7.5-8 15 0t15 0 15 0 15 0" fill="none" stroke="url(#g)" stroke-width="4" stroke-linecap="round"/></svg><b>SIN<i>TONIA</i></b><div class="bar"><i></i></div><small>Sintonizando...</small></div></div></div><div id="toast" class="toast" role="status"></div>
+<script src="config.js"></script>
+<script>
+/* ===== Sintonia: banco de temas =====
+   Cada tema: "Título|ponta baixa|ponta alta". Sem as pontas, vale "pior|melhor".
+   No modo Escala, 1 = ponta baixa e 100 = ponta alta. Na Tier List, F = ponta baixa e S = ponta alta. */
+const CATS = [];
+function cat(id, ic, name, list) { CATS.push({ id, ic, name, list: list.map(s => { const [t, lo, hi] = s.split("|"); return { t, lo: lo || "pior", hi: hi || "melhor" }; }) }); }
+
+cat("futebol", "⚽", "Futebol", [
+  "Uniformes de goleiro|mais feio|mais bonito",
+  "Jogadores pra ter no time da pelada|pior|melhor",
+  "Lances de futebol|mais fácil|mais difícil",
+  "Árbitros e VAR: lances polêmicos|menos polêmico|mais polêmico",
+  "Jogadores da base que estouraram|menos promissor|mais promissor",
+  "Times sul-americanos|mais fraco|mais forte",
+  "Jogos de Copa do Mundo|mais esquecível|mais épico",
+  "Seleções do mundo|mais fraca|mais forte",
+  "Times brasileiros|menor|maior",
+  "Times europeus|mais fraco|mais forte",
+  "Jogadores da história|mais esquecível|mais lendário",
+  "Camisas de time|mais feia|mais bonita",
+  "Escudos de time|mais feio|mais bonito",
+  "Estádios|pior|melhor",
+  "Técnicos|pior|melhor",
+  "Goleiros|mais frangueiro|mais paredão",
+  "Zagueiros|mais caneleiro|mais xerife",
+  "Atacantes|mais perna de pau|mais matador",
+  "Jogadores brasileiros atuais|mais fraco|mais craque",
+  "Campeonatos|menos importante|mais importante",
+  "Rivalidades|mais sem graça|mais quente",
+  "Narradores e comentaristas|mais chato|mais icônico",
+  "Contratações|mais fracassada|mais acertada",
+  "Jogadores que foram pra Arábia|pior escolha|melhor escolha",
+  "Comemorações de gol|mais sem graça|mais marcante",
+  "Torcidas|mais fria|mais apaixonada",
+  "Jogadores de Copa do Mundo|mais apagado|mais decisivo",
+  "Finais históricas|mais esquecível|mais épica",
+  "Mascotes de time|mais feio|mais carismático",
+  "Ligas nacionais|mais fraca|mais forte",
+  "Jogadores com cabelo marcante|mais feio|mais estiloso",
+  "Chuteiras|mais feia|mais bonita",
+  "Polêmicas do futebol|menor|maior",
+  "Jogadores que viraram técnico|pior|melhor",
+  "Times do seu estado|mais fraco|mais forte",
+  "Laterais|mais fraco|mais monstro",
+  "Meias camisa 10|mais fraco|mais genial",
+  "Jogadores do FIFA/EA FC no Ultimate Team|mais bagre|mais meta",
+  "Cobradores de falta|pior cobrador|melhor cobrador",
+  "Apelidos de jogadores|mais sem graça|mais genial"
+]);
+
+cat("kings", "👑", "Kings League", [
+  "Jogadores da Kings que iriam bem no futebol profissional|menos chance|mais chance",
+  "Mecânicas pra adicionar na Kings|pior ideia|melhor ideia",
+  "Patrocinadores e marcas na Kings|pior|melhor",
+  "Viradas na Kings League|menos épica|mais épica",
+  "Times da Kings League Brasil|mais fraco|mais forte",
+  "Presidentes da Kings League|mais sem graça|mais carismático",
+  "Jogadores da Kings League Brasil|mais fraco|mais craque",
+  "Cartas secretas da Kings|mais inútil|mais apelona",
+  "Regras da Kings League|mais sem graça|mais divertida",
+  "Uniformes da Kings|mais feio|mais bonito",
+  "Escudos da Kings League|mais feio|mais bonito",
+  "Goleiros da Kings|mais frangueiro|mais paredão",
+  "Draft da Kings: escolhas|pior escolha|melhor escolha",
+  "Jogadores 12 (convidados)|pior|melhor",
+  "Narradores e streamers da Kings|mais chato|mais icônico",
+  "Ex-jogadores profissionais na Kings|mais apagado|mais decisivo",
+  "Ligas da Kings pelo mundo|mais sem graça|mais forte",
+  "Momentos da Kings League|mais esquecível|mais épico",
+  "Pênaltis presidenciais|pior cobrança|melhor cobrança",
+  "Polêmicas da Kings|menor|maior",
+  "Estreantes da Kings|mais decepcionante|mais surpreendente",
+  "Comemorações na Kings|mais sem graça|mais marcante",
+  "Rivalidades da Kings|mais morna|mais quente",
+  "Jogadores que mais pistolam|mais calmo|mais esquentado"
+]);
+
+cat("esportes", "🏀", "Outros esportes", [
+  "Posições em esportes coletivos|mais fácil|mais difícil",
+  "Esportes pra jogar com os amigos|pior|melhor",
+  "Esportes de inverno|mais tranquilo|mais insano",
+  "Esportes|mais barato|mais caro",
+  "Esportes olímpicos|mais chato de assistir|mais emocionante",
+  "Esportes|mais fácil|mais difícil",
+  "Esportes|menos perigoso|mais perigoso",
+  "Atletas brasileiros|menos lembrado|mais lendário",
+  "Jogadores de basquete|mais fraco|mais lendário",
+  "Pilotos de Fórmula 1|mais fraco|mais lendário",
+  "Lutadores de UFC|mais fraco|mais perigoso",
+  "Times da NBA|mais fraco|mais forte",
+  "Times da NFL|mais fraco|mais forte",
+  "Esportes radicais|mais tranquilo|mais insano",
+  "Tenistas|mais fraco|mais lendário",
+  "Modalidades da academia|mais fácil|mais sofrida",
+  "Jogos de bar (sinuca, dardo...)|mais chato|mais divertido",
+  "Esportes de praia|mais chato|mais divertido",
+  "Atletas que viraram meme|menos engraçado|mais icônico",
+  "Esportes pra assistir na TV|mais chato|mais legal",
+  "Skatistas e surfistas|menos famoso|mais famoso"
+]);
+
+cat("comida", "🍔", "Comidas", [
+  "Sabores de salgadinho|pior|melhor",
+  "Pratos de restaurante por quilo|pior|melhor",
+  "Comidas pra comer de colher|pior|melhor",
+  "Comidas de cinema|pior|melhor",
+  "Comidas|mais nojenta|mais gostosa",
+  "Comidas|mais saudável|mais gordurosa",
+  "Comidas|mais barata|mais cara",
+  "Sabores de pizza|pior|melhor",
+  "Lanches de fast-food|pior|melhor",
+  "Doces|pior|melhor",
+  "Salgados de festa|pior|melhor",
+  "Frutas|pior|melhor",
+  "Legumes e verduras|mais odiado|mais amado",
+  "Comidas de café da manhã|pior|melhor",
+  "Sorvetes|pior sabor|melhor sabor",
+  "Comidas típicas brasileiras|pior|melhor",
+  "Comidas japonesas|pior|melhor",
+  "Comidas apimentadas|mais suave|mais ardida",
+  "Comidas de rua|pior|melhor",
+  "Recheios de pastel|pior|melhor",
+  "Acompanhamentos do churrasco|pior|melhor",
+  "Carnes do churrasco|pior|melhor",
+  "Biscoitos e bolachas|pior|melhor",
+  "Comidas de madrugada|pior|melhor",
+  "Comidas pra levar numa viagem|pior ideia|melhor ideia",
+  "Combinações estranhas (ex.: pizza com abacaxi)|mais nojenta|mais aprovada",
+  "Comidas de festa junina|pior|melhor",
+  "Comidas difíceis de comer em público|mais fácil|mais vergonhosa",
+  "Temperos e molhos|pior|melhor",
+  "Chocolates|pior|melhor",
+  "Comidas de hospital e cantina|pior|melhor",
+  "Pratos que a sua mãe faz|pior|melhor",
+  "Comidas pra comer vendo jogo|pior|melhor"
+]);
+
+cat("bebida", "🥤", "Bebidas", [
+  "Cafés de padaria e cafeteria|pior|melhor",
+  "Bebidas de infância|pior|melhor",
+  "Bebidas de posto de gasolina|pior|melhor",
+  "Bebidas pra acompanhar pizza|pior|melhor",
+  "Sabores de suco em pó|pior|melhor",
+  "Bebidas pra calor|pior|melhor",
+  "Bebidas|mais doce|mais amarga",
+  "Chás|pior|melhor",
+  "Bebidas|pior|melhor",
+  "Refrigerantes|pior|melhor",
+  "Sucos|pior|melhor",
+  "Bebidas quentes|pior|melhor",
+  "Bebidas de festa|mais fraca|mais forte",
+  "Energéticos e isotônicos|pior|melhor",
+  "Sabores de milkshake|pior|melhor",
+  "Bebidas pra ressaca|pior|melhor",
+  "Bebidas|mais barata|mais cara",
+  "Drinks e coquetéis|pior|melhor"
+]);
+
+cat("lugares", "🌍", "Lugares e viagens", [
+  "Lugares pra assistir um jogo|pior|melhor",
+  "Países da Copa do Mundo como sede|pior|melhor",
+  "Cidades pra fazer intercâmbio|pior|melhor",
+  "Lugares pra passar as férias com a família|pior|melhor",
+  "Países pra visitar|pior|melhor",
+  "Países pra morar|pior|melhor",
+  "Cidades do mundo|mais sem graça|mais incrível",
+  "Praias|pior|melhor",
+  "Destinos de lua de mel|pior|melhor",
+  "Lugares pra um primeiro encontro|pior|melhor",
+  "Lugares|mais tranquilo|mais caótico",
+  "Lugares|mais frio|mais quente",
+  "Lugares|mais seguro|mais perigoso",
+  "Pontos turísticos|mais sem graça|mais impressionante",
+  "Lugares pra passar o Réveillon|pior|melhor",
+  "Lugares pra se esconder num apocalipse zumbi|pior|melhor",
+  "Lugares pra tirar um cochilo|pior|melhor",
+  "Lugares de uma cidade|mais chato|mais legal",
+  "Parques de diversão e atrações|mais sem graça|mais radical",
+  "Continentes e regiões|menos visitável|mais visitável",
+  "Lugares pra trabalhar|pior|melhor",
+  "Lugares pra fazer uma festa|pior|melhor",
+  "Meios de hospedagem|pior|melhor",
+  "Lugares com mais gente|mais vazio|mais lotado"
+]);
+
+cat("brasil", "🇧🇷", "Brasil", [
+  "Comidas de festa brasileira|pior|melhor",
+  "Cidades pra morar no Brasil|pior|melhor",
+  "Expressões de vó|mais sem sentido|mais sábia",
+  "Personagens do folclore e do Sítio|pior|melhor",
+  "Programas de domingo na TV|pior|melhor",
+  "Estados brasileiros|pior|melhor",
+  "Capitais brasileiras|pior|melhor",
+  "Sotaques do Brasil|mais estranho|mais bonito",
+  "Gírias brasileiras|mais cringe|mais engraçada",
+  "Festas brasileiras|mais sem graça|mais animada",
+  "Programas de TV brasileiros|pior|melhor",
+  "Novelas|pior|melhor",
+  "Coisas que só acontecem no Brasil|menos absurda|mais absurda",
+  "Marcas brasileiras|pior|melhor",
+  "Músicas de festa brasileiras|pior|melhor",
+  "Feriados|pior|melhor",
+  "Lendas do folclore|menos assustadora|mais assustadora",
+  "Comidas de cada região|pior|melhor",
+  "Praias brasileiras|pior|melhor",
+  "Cidades do interior|mais parada|mais animada",
+  "Times da Série A|mais fraco|mais forte",
+  "Memes brasileiros|mais sem graça|mais icônico",
+  "Apresentadores de TV|mais chato|mais icônico",
+  "Personagens de novela|mais esquecível|mais marcante"
+]);
+
+cat("profissoes", "💼", "Profissões", [
+  "Profissões pra ter no seu grupo de amigos|mais inútil|mais útil",
+  "Profissões de filme|mais sem graça|mais legal",
+  "Profissões|menos famosa|mais famosa",
+  "Profissões|mais tranquila|mais estressante",
+  "Profissões|menor salário|maior salário",
+  "Profissões|menos importante|mais importante",
+  "Profissões|mais chata|mais legal",
+  "Profissões|mais segura|mais perigosa",
+  "Profissões|menos respeitada|mais respeitada",
+  "Profissões pra ter num apocalipse|mais inútil|mais útil",
+  "Profissões|mais fácil de entrar|mais difícil de entrar",
+  "Profissões pra ter um crush|menos atraente|mais atraente",
+  "Profissões que vão acabar com a IA|menos ameaçada|mais ameaçada",
+  "Profissões de criança (quando crescer...)|menos sonhada|mais sonhada",
+  "Profissões|mais sedentária|mais cansativa",
+  "Profissões|menos estudo|mais estudo",
+  "Trabalhos de fim de semana e bicos|pior|melhor",
+  "Cargos numa empresa|menos poder|mais poder"
+]);
+
+cat("objetos", "🧰", "Objetos", [
+  "Objetos pra levar num acampamento|mais inútil|mais útil",
+  "Objetos de quarto|mais dispensável|mais essencial",
+  "Objetos que dariam um bom troféu|pior|melhor",
+  "Objetos|mais fácil de quebrar|mais difícil de quebrar",
+  "Objetos|mais inútil|mais útil",
+  "Objetos|mais leve|mais pesado",
+  "Objetos|menor|maior",
+  "Objetos|mais barato|mais caro",
+  "Objetos pra levar numa ilha deserta|mais inútil|mais útil",
+  "Objetos como arma numa briga|pior|melhor",
+  "Presentes de amigo secreto|pior|melhor",
+  "Objetos de cozinha|mais inútil|mais essencial",
+  "Objetos que você perde fácil|menos perdido|mais perdido",
+  "Coisas que tem na bolsa ou mochila|mais inútil|mais essencial",
+  "Objetos|mais macio|mais duro",
+  "Objetos|mais frágil|mais resistente",
+  "Itens de escritório|mais inútil|mais útil",
+  "Ferramentas|mais inútil|mais útil",
+  "Objetos que dariam um bom chapéu|pior|melhor",
+  "Móveis|mais dispensável|mais essencial",
+  "Itens de banheiro|mais dispensável|mais essencial",
+  "Objetos antigos|mais esquecido|mais nostálgico",
+  "Brinquedos|pior|melhor",
+  "Objetos|menos barulhento|mais barulhento"
+]);
+
+cat("animais", "🐾", "Animais", [
+  "Animais pra ter no time de futebol|pior|melhor",
+  "Animais|mais preguiçoso|mais agitado",
+  "Animais do Brasil|mais sem graça|mais incrível",
+  "Animais pra dividir apartamento|pior|melhor",
+  "Animais|mais fedido|mais cheiroso",
+  "Animais|mais fraco|mais forte",
+  "Animais|mais feio|mais fofo",
+  "Animais|mais lento|mais rápido",
+  "Animais|menos perigoso|mais perigoso",
+  "Animais de estimação|pior|melhor",
+  "Animais|menor|maior",
+  "Animais|mais burro|mais inteligente",
+  "Animais pra ter como montaria|pior|melhor",
+  "Animais marinhos|mais sem graça|mais incrível",
+  "Insetos|menos nojento|mais nojento",
+  "Animais|mais silencioso|mais barulhento",
+  "Raças de cachorro|pior|melhor",
+  "Animais que você venceria numa briga|mais fácil|impossível",
+  "Animais pra ser numa outra vida|pior|melhor",
+  "Aves|mais sem graça|mais bonita",
+  "Animais pré-históricos|mais fraco|mais assustador",
+  "Mascotes de marca|mais feio|mais carismático"
+]);
+
+cat("filmes", "🎬", "Filmes e séries", [
+  "Filmes de super-herói|pior|melhor",
+  "Personagens de Disney e Pixar|pior|melhor",
+  "Plot twists|menos surpreendente|mais surpreendente",
+  "Mortes de personagens|menos triste|mais triste",
+  "Filmes de futebol|pior|melhor",
+  "Filmes|pior|melhor",
+  "Séries|pior|melhor",
+  "Vilões|mais fraco|mais assustador",
+  "Super-heróis|mais fraco|mais forte",
+  "Animações|pior|melhor",
+  "Filmes de terror|menos assustador|mais assustador",
+  "Filmes de comédia|menos engraçado|mais engraçado",
+  "Finais de série|mais decepcionante|mais perfeito",
+  "Personagens de desenho|pior|melhor",
+  "Animes|pior|melhor",
+  "Personagens de anime|mais fraco|mais forte",
+  "Sagas de filmes|pior|melhor",
+  "Atores e atrizes|pior|melhor",
+  "Filmes que fazem chorar|menos triste|mais triste",
+  "Desenhos da infância|pior|melhor",
+  "Personagens pra ser seu melhor amigo|pior|melhor",
+  "Filmes pra ver no encontro|pior|melhor",
+  "Doramas e séries estrangeiras|pior|melhor",
+  "Reality shows|pior|melhor",
+  "Participantes de BBB|mais esquecível|mais icônico",
+  "Plataformas de streaming|pior|melhor",
+  "Filmes de Natal e Sessão da Tarde|pior|melhor",
+  "Personagens|mais burro|mais inteligente"
+]);
+
+cat("musica", "🎵", "Música", [
+  "Ritmos brasileiros|pior|melhor",
+  "Músicas de Copa do Mundo|pior|melhor",
+  "Músicas pra viajar de carro|pior|melhor",
+  "Bandas e cantores dos anos 2000|pior|melhor",
+  "Gêneros musicais|pior|melhor",
+  "Cantores e cantoras|pior|melhor",
+  "Bandas|pior|melhor",
+  "Músicas pra festa|pior|melhor",
+  "Músicas pra chorar|menos triste|mais triste",
+  "Músicas que grudam na cabeça|menos chiclete|mais chiclete",
+  "Rappers e trappers|pior|melhor",
+  "Cantores sertanejos|pior|melhor",
+  "Funkeiros|pior|melhor",
+  "Instrumentos musicais|mais fácil|mais difícil",
+  "Instrumentos musicais|mais chato|mais legal",
+  "Músicas de academia|pior|melhor",
+  "Clipes musicais|pior|melhor",
+  "Shows e festivais|pior|melhor",
+  "Músicas de abertura (novela, anime, série)|pior|melhor",
+  "Músicas pra karaokê|pior|melhor",
+  "Hits que envelheceram|pior|melhor",
+  "Artistas internacionais|pior|melhor"
+]);
+
+cat("games", "🎮", "Games", [
+  "Jogos de corrida|pior|melhor",
+  "Personagens de Mario e Nintendo|pior|melhor",
+  "Jogos de luta|pior|melhor",
+  "Easter eggs e segredos|menos impressionante|mais impressionante",
+  "Jogos de mundo aberto|pior|melhor",
+  "Jogos de videogame|pior|melhor",
+  "Personagens de games|mais fraco|mais forte",
+  "Consoles|pior|melhor",
+  "Jogos de celular|pior|melhor",
+  "Jogos de tabuleiro e cartas|pior|melhor",
+  "Jogos|mais fácil|mais difícil",
+  "Jogos que causam raiva|mais tranquilo|mais estressante",
+  "Chefões de games|mais fácil|mais difícil",
+  "Jogos multiplayer pra jogar com amigos|pior|melhor",
+  "Jogos de terror|menos assustador|mais assustador",
+  "Jogos de infância|pior|melhor",
+  "Mapas e fases|pior|melhor",
+  "Armas de games|mais fraca|mais apelona",
+  "Streamers de games|pior|melhor",
+  "Jogos de futebol (FIFA, PES, Fut...)|pior|melhor",
+  "Franquias de games|pior|melhor",
+  "Mascotes de games|mais feio|mais carismático",
+  "Jogos de navegador e flash|pior|melhor"
+]);
+
+cat("internet", "🌐", "Internet", [
+  "Tipos de story|mais chato|mais legal",
+  "Tipos de grupo de WhatsApp|pior|melhor",
+  "Jeitos de responder mensagem|mais grosso|mais simpático",
+  "Plataformas de vídeo|pior|melhor",
+  "Redes sociais|pior|melhor",
+  "Memes|mais sem graça|mais engraçado",
+  "Youtubers|pior|melhor",
+  "Influenciadores|pior|melhor",
+  "Trends e desafios|mais sem graça|mais viral",
+  "Aplicativos|mais inútil|mais útil",
+  "Tipos de vídeo|mais chato|mais viciante",
+  "Polêmicas da internet|menor|maior",
+  "Emojis|mais inútil|mais usado",
+  "Tipos de comentário|mais tóxico|mais engraçado",
+  "Golpes da internet|mais fraco|mais convincente",
+  "Coisas pra pesquisar no Google|mais normal|mais vergonhosa",
+  "Bordões da internet|mais sem graça|mais icônico",
+  "Sites|pior|melhor",
+  "Podcasts|pior|melhor",
+  "Lives e streamers|pior|melhor",
+  "Tipos de figurinha de WhatsApp|mais sem graça|mais engraçada"
+]);
+
+cat("famosos", "⭐", "Famosos", [
+  "Famosos que você confiaria um segredo|pior|melhor",
+  "Famosos pra dividir apartamento|pior|melhor",
+  "Famosos pra ser seu técnico de futebol|pior|melhor",
+  "Famosos que seriam ótimos professores|pior|melhor",
+  "Bilionários|menos simpático|mais simpático",
+  "Famosos pra fazer dupla num quiz|pior|melhor",
+  "Famosos|menos famoso|mais famoso",
+  "Famosos|mais pobre|mais rico",
+  "Famosos pra jantar junto|pior|melhor",
+  "Famosos pra ter como vizinho|pior|melhor",
+  "Famosos pra ser presidente do Brasil|pior|melhor",
+  "Famosos pra estar num grupo de sobrevivência|pior|melhor",
+  "Comediantes|menos engraçado|mais engraçado",
+  "Famosos que sumiram|menos lembrado|mais saudade",
+  "Famosos|mais calmo|mais polêmico",
+  "Personalidades históricas|menos importante|mais importante",
+  "Cientistas e inventores|menos importante|mais importante",
+  "Famosos pra trocar de vida por um dia|pior|melhor",
+  "Casais famosos|mais esquisito|mais perfeito",
+  "Famosos|mais simpático|mais metido"
+]);
+
+cat("escola", "🎓", "Escola e faculdade", [
+  "Professores de filme e série|pior|melhor",
+  "Coisas que acontecem na formatura|pior|melhor",
+  "Atividades extracurriculares|mais chata|mais legal",
+  "Excursões e passeios da escola|pior|melhor",
+  "Colas e jeitos de passar na prova|mais arriscado|mais genial",
+  "Lugares da escola|pior|melhor",
+  "Matérias da escola|pior|melhor",
+  "Matérias da escola|mais fácil|mais difícil",
+  "Cursos de faculdade|mais fácil|mais difícil",
+  "Cursos de faculdade|pior|melhor",
+  "Tipos de professor|pior|melhor",
+  "Tipos de aluno|pior|melhor",
+  "Desculpas pra faltar aula|pior|melhor",
+  "Lanches da cantina|pior|melhor",
+  "Trabalhos em grupo: tipos de colega|pior|melhor",
+  "Momentos da escola|pior|melhor",
+  "Materiais escolares|mais inútil|mais útil",
+  "Provas e avaliações|mais fácil|mais difícil",
+  "Brincadeiras do recreio|pior|melhor",
+  "Lugares pra estudar|pior|melhor"
+]);
+
+cat("diaadia", "🏠", "Dia a dia", [
+  "Rotinas da manhã|pior|melhor",
+  "Coisas pra fazer em dia de chuva|pior|melhor",
+  "Jeitos de dormir|pior|melhor",
+  "Coisas que dão sono|menos sono|mais sono",
+  "Tarefas de casa|mais tranquila|mais odiada",
+  "Situações|menos constrangedora|mais constrangedora",
+  "Situações|menos irritante|mais irritante",
+  "Formas de acordar|pior|melhor",
+  "Desculpas pra se atrasar|pior|melhor",
+  "Barulhos|mais agradável|mais irritante",
+  "Cheiros|pior|melhor",
+  "Maneiras de passar o domingo|pior|melhor",
+  "Coisas pra fazer no tédio|pior|melhor",
+  "Perrengues|menor|maior",
+  "Hábitos|mais saudável|mais destrutivo",
+  "Coisas que dão preguiça|menos preguiça|mais preguiça",
+  "Sensações|pior|melhor",
+  "Coisas que dão medo|menos medo|mais medo",
+  "Dores|mais leve|mais forte",
+  "Formas de gastar dinheiro|pior|melhor",
+  "Manias de pessoas|menos irritante|mais irritante",
+  "Coisas que acontecem no ônibus ou metrô|menos bizarra|mais bizarra",
+  "Formas de se locomover|pior|melhor",
+  "Climas e estações|pior|melhor",
+  "Horários do dia|pior|melhor",
+  "Dias da semana e momentos do mês|pior|melhor"
+]);
+
+cat("relacoes", "💬", "Relacionamentos", [
+  "Encontros de primeiro date|pior|melhor",
+  "Jeitos de puxar conversa|pior|melhor",
+  "Tipos de mensagem de bom dia|pior|melhor",
+  "Lugares pra conhecer alguém|pior|melhor",
+  "Atitudes num grupo de amigos|pior|melhor",
+  "Datas pra comemorar namoro|pior|melhor",
+  "Cantadas|pior|melhor",
+  "Lugares pra pedir em casamento|pior|melhor",
+  "Formas de terminar um namoro|mais cruel|mais respeitosa",
+  "Presentes de namoro|pior|melhor",
+  "Qualidades num crush|menos importante|mais importante",
+  "Defeitos num crush|menos grave|mais grave",
+  "Red flags|menor|maior",
+  "Tipos de amigo|pior|melhor",
+  "Programas pra fazer com os amigos|pior|melhor",
+  "Mensagens pra mandar de madrugada|pior|melhor",
+  "Situações no primeiro encontro|menos constrangedora|mais constrangedora",
+  "Apelidos carinhosos|mais cringe|mais fofo",
+  "Tipos de parente na festa de família|pior|melhor",
+  "Motivos de briga|mais bobo|mais sério"
+]);
+
+cat("tecnologia", "📱", "Tecnologia", [
+  "Apps de mensagem|pior|melhor",
+  "Fones de ouvido e caixas de som|pior|melhor",
+  "Funções do celular|mais inútil|mais útil",
+  "Assistentes e IAs|pior|melhor",
+  "Barulhos de notificação|mais agradável|mais irritante",
+  "Aparelhos que todo mundo já teve|mais esquecido|mais nostálgico",
+  "Celulares e marcas|pior|melhor",
+  "Invenções|menos importante|mais importante",
+  "Tecnologias|mais inútil|mais revolucionária",
+  "Inteligências artificiais e robôs de filme|menos perigoso|mais perigoso",
+  "Linguagens de programação|pior|melhor",
+  "Gadgets|mais inútil|mais útil",
+  "Sistemas operacionais|pior|melhor",
+  "Problemas de tecnologia|menos irritante|mais irritante",
+  "Aparelhos de casa|mais dispensável|mais essencial",
+  "Tecnologias antigas|mais esquecida|mais nostálgica",
+  "Senhas e jeitos de proteger a conta|mais fraca|mais forte",
+  "Invenções do futuro|menos provável|mais provável"
+]);
+
+cat("transporte", "🚗", "Carros e transporte", [
+  "Lugares no avião|pior|melhor",
+  "Aplicativos de transporte e entrega|pior|melhor",
+  "Carros de luxo|menos desejado|mais desejado",
+  "Peças de carro|menos importante|mais importante",
+  "Meios de transporte pra uma viagem longa|pior|melhor",
+  "Coisas que dá pra fazer num engarrafamento|pior|melhor",
+  "Bicicletas, patinetes e afins|pior|melhor",
+  "Veículos|menos perigoso|mais perigoso",
+  "Carros|pior|melhor",
+  "Carros|mais barato|mais caro",
+  "Meios de transporte|mais lento|mais rápido",
+  "Meios de transporte|mais desconfortável|mais confortável",
+  "Marcas de carro|pior|melhor",
+  "Motos|pior|melhor",
+  "Carros de filme e desenho|pior|melhor",
+  "Situações no trânsito|menos estressante|mais estressante",
+  "Veículos pra fugir da polícia num filme|pior|melhor",
+  "Cores de carro|pior|melhor"
+]);
+
+cat("marcas", "🛍️", "Marcas e lojas", [
+  "Marcas de celular|pior|melhor",
+  "Marcas de refrigerante|pior|melhor",
+  "Marcas de chocolate|pior|melhor",
+  "Lojas de shopping|pior|melhor",
+  "Bancos e apps de banco|pior|melhor",
+  "Marcas de material esportivo|pior|melhor",
+  "Marcas de bolacha|pior|melhor",
+  "Pizzarias e hamburguerias famosas|pior|melhor",
+  "Marcas|mais barata|mais cara",
+  "Redes de fast-food|pior|melhor",
+  "Lojas|pior|melhor",
+  "Marcas de roupa|pior|melhor",
+  "Marcas de tênis|pior|melhor",
+  "Logos|mais feio|mais bonito",
+  "Supermercados|pior|melhor",
+  "Propagandas|pior|melhor",
+  "Marcas de salgadinho|pior|melhor",
+  "Itens de moda|mais cafona|mais estiloso",
+  "Peças de roupa|mais desconfortável|mais confortável",
+  "Cortes de cabelo|pior|melhor"
+]);
+
+cat("fantasia", "🦸", "Fantasia e poderes", [
+  "Poderes de vilão|mais fraco|mais assustador",
+  "Escolas de magia e academias de herói|pior|melhor",
+  "Dragões e criaturas voadoras|mais fraco|mais poderoso",
+  "Planetas e mundos de ficção|mais hostil|mais acolhedor",
+  "Super-heróis sem poderes|mais fraco|mais perigoso",
+  "Companheiros mágicos (pets de fantasia)|pior|melhor",
+  "Bruxas, magos e feiticeiros|mais fraco|mais poderoso",
+  "Pokémons|mais fraco|mais forte",
+  "Sidekicks de herói|mais inútil|mais útil",
+  "Superpoderes|mais inútil|mais apelão",
+  "Criaturas mitológicas|mais fraca|mais poderosa",
+  "Monstros|menos assustador|mais assustador",
+  "Armas de fantasia|mais fraca|mais apelona",
+  "Mundos de ficção pra morar|pior|melhor",
+  "Maldições|mais leve|mais terrível",
+  "Itens mágicos|mais inútil|mais útil",
+  "Formas do fim do mundo|menos assustadora|mais assustadora",
+  "Personagens pra te defender numa briga|pior|melhor",
+  "Profissões de RPG (guerreiro, mago...)|mais fraca|mais forte",
+  "Desejos pra pedir ao gênio|pior|melhor"
+]);
+
+cat("festas", "🎉", "Datas e festas", [
+  "Músicas de aniversário e parabéns|pior|melhor",
+  "Sobremesas de festa|pior|melhor",
+  "Fantasias de Halloween|menos assustadora|mais assustadora",
+  "Brindes e lembrancinhas|pior|melhor",
+  "Dress codes|mais fácil|mais difícil",
+  "Desculpas pra ir embora cedo da festa|pior|melhor",
+  "Programas de Réveillon|pior|melhor",
+  "Festas de formatura e casamento: momentos|pior|melhor",
+  "Datas comemorativas|pior|melhor",
+  "Fantasias de Carnaval|pior|melhor",
+  "Temas de festa de aniversário|pior|melhor",
+  "Atrações de festa|pior|melhor",
+  "Brincadeiras de festa|pior|melhor",
+  "Comidas de Natal|pior|melhor",
+  "Presentes de Natal|pior|melhor",
+  "Situações em casamento|menos constrangedora|mais constrangedora",
+  "Tipos de convidado|pior|melhor",
+  "Lugares pra comemorar a vitória do time|pior|melhor"
+]);
+
+cat("hipoteticos", "🤔", "E se...", [
+  "Coisas pra fazer se fosse rico por um dia|pior|melhor",
+  "Superpoderes pra ter no trabalho|mais inútil|mais útil",
+  "Pessoas pra levar numa ilha deserta|pior|melhor",
+  "Regras novas pro futebol|pior ideia|melhor ideia",
+  "Leis que você criaria|pior ideia|melhor ideia",
+  "Coisas pra fazer se ganhasse na Mega-Sena|pior ideia|melhor ideia",
+  "Formas de ficar famoso|pior|melhor",
+  "Planos de fuga de uma prisão|pior|melhor",
+  "Coisas pra fazer no último dia da Terra|pior|melhor",
+  "Motivos pra chegar atrasado no casamento|pior desculpa|melhor desculpa",
+  "Coisas pra dizer numa entrevista de emprego|pior|melhor",
+  "Coisas pra levar pra Marte|mais inútil|mais útil",
+  "Talentos pra mostrar num show de calouros|pior|melhor",
+  "Jeitos de ganhar uma discussão|pior|melhor",
+  "Coisas que um alienígena acharia estranhas na Terra|menos estranha|mais estranha",
+  "Coisas pra fazer invisível por um dia|mais inocente|mais ousada",
+  "Coisas que você faria por R$ 1 milhão|mais fácil|mais difícil",
+  "Mentiras pra contar pra mãe|pior|melhor",
+  "Coisas pra fazer se fosse presidente por um dia|pior|melhor",
+  "Viagens no tempo: épocas pra visitar|pior|melhor"
+]);
+
+cat("perrengues", "😱", "Medos e vergonhas", [
+  "Coisas pra acontecer numa entrevista de emprego|menos grave|mais grave",
+  "Lugares pra perder o celular|menos grave|mais grave",
+  "Perrengues de viagem|menor|maior",
+  "Situações no banheiro público|menos nojenta|mais nojenta",
+  "Coisas pra esquecer em casa|menos grave|mais grave",
+  "Barulhos de madrugada|menos assustador|mais assustador",
+  "Situações com a crush|menos vergonhosa|mais vergonhosa",
+  "Situações no trabalho ou na faculdade|menos vergonhosa|mais vergonhosa",
+  "Pesadelos|menos assustador|mais assustador",
+  "Perrengues de calor|menor|maior",
+  "Medos|menos assustador|mais assustador",
+  "Vergonhas|menor|maior",
+  "Fobias|mais comum|mais estranha",
+  "Situações de filme de terror|menos assustadora|mais assustadora",
+  "Mancadas|menor|maior",
+  "Lugares pra ficar preso|pior|melhor",
+  "Notícias pra receber|pior|melhor",
+  "Coisas pra encontrar no prato|menos nojenta|mais nojenta",
+  "Jeitos de morrer num filme|mais sem graça|mais épico",
+  "Mensagens pra mandar no grupo errado|menos grave|mais grave"
+]);
+
+const ALL_THEMES = CATS.reduce((n, c) => n + c.list.length, 0);
+if (false) module.exports = { CATS, ALL_THEMES };
+
+/* ================= Sintonia: telas e rede ================= */
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const store = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } };
+const MYPID = store("sin_pid") || (() => { const p = "p" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36); store("sin_pid", p); return p; })();
+const TIER = ["S", "A", "B", "C", "D", "F"];
+const TCOL = ["#ff3b6b", "#ff8a3d", "#ffd23f", "#7ee36b", "#3fc6ff", "#9a7bff"];
+const AVS = ["😎", "🦊", "🐸", "🐼", "🦁", "🐙", "👽", "🤖", "🐯", "🦄", "🐧", "🔥", "⚡", "🎯", "👑", "🍕"];
+let S = null;
+const UI = { mute: !!store("sin_mute"), name: store("sin_name") || "", err: "", draft: {}, sel: null, invite: "", rules: false, custom: false, leaveAsk: false };
+const NET = { ws: null, code: null, seq: Date.now(), queue: [], tries: 0, hb: null, off: 0, joined: false };
+
+/* ---------- utilidades ---------- */
+function me() { return S ? S.players.find(p => p.pid === MYPID) : null; }
+function isHost() { return !!S && S.hostPid === MYPID; }
+function now() { return Date.now() + (NET.off || 0); }
+function pl(pid) { return S.players.find(p => p.pid === pid) || { name: "?", color: "#8d9bb4", av: "" }; }
+function cardBy(id) { return S.cards.find(c => c.id === id); }
+function toast(t) { const el = $("#toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("on"), 2600); }
+function isMobile() { return window.innerWidth < 760; }
+function coop() { return S.settings.mode === "escala" && S.settings.play === "coop"; }
+function tierMode() { return S.settings.mode === "tier"; }
+function catOf(id) { return CATS.find(c => c.id === id); }
+function numCol(v) { const h = 205 - (v - 1) / 99 * 215; return `hsl(${(h + 360) % 360} 95% 58%)`; }
+function dlEl(d) { return d ? `<b class="clock num" data-dl="${d}">–</b>` : ""; }
+function plural(n, a, b) { return n === 1 ? a : b; }
+function tag(pid, extra) { const p = pl(pid); return `<span class="tagw" style="--c:${p.color}">${p.av ? `<i class="av">${esc(p.av)}</i>` : `<span class="dot"></span>`}${esc(p.name)}${extra || ""}</span>`; }
+function online(pid) { return !S.on || S.on[pid] !== 0; }
+
+/* ---------- rede (servidor na Cloudflare) ---------- */
+function act(a) { if (!S) return; NET.seq++; const it = { s: NET.seq, a }; NET.queue.push(it); srvSend({ t: "in", q: [it] }); return true; }
+function srvUrl(code) { return String(window.CG_SERVER).replace(/^http/, "ws").replace(/\/+$/, "") + "/room/" + code; }
+function srvSend(o) { try { if (NET.ws && NET.ws.readyState === 1) NET.ws.send(JSON.stringify(o)); } catch (e) { } }
+function srvConnect(code, create) {
+  NET.code = code; store("sin_last", code);
+  let ws; try { ws = new WebSocket(srvUrl(code)); } catch (e) { return srvRetry(); }
+  NET.ws = ws;
+  ws.onopen = () => { NET.tries = 0; ws.send(JSON.stringify({ t: "hello", pid: MYPID, code, create: create ? { name: UI.name } : undefined })); if (NET.queue.length) srvSend({ t: "in", q: NET.queue }); };
+  ws.onmessage = ev => { let m; try { m = JSON.parse(ev.data); } catch (e) { return; } onSrv(m); };
+  ws.onclose = () => { if (NET.ws === ws) { NET.ws = null; srvRetry(); } };
+  clearInterval(NET.hb); NET.hb = setInterval(() => srvSend({ t: "hb" }), 15000);
+}
+function srvRetry() { if (!NET.code) return; NET.tries++; setTimeout(() => { if (NET.code && !NET.ws) srvConnect(NET.code, false); }, Math.min(8000, 600 * NET.tries)); }
+function onSrv(m) {
+  if (m.t === "nf") { UI.err = "Sala não encontrada. Confira o código."; leaveRoom(); return; }
+  if (m.t === "taken") { UI.err = "Esse código já está em uso. Tente de novo."; leaveRoom(); return; }
+  if (m.t === "S") {
+    const prev = S; S = m.S; if (S.now) NET.off = S.now - Date.now();
+    NET.queue = NET.queue.filter(it => it.s > (S.seq || 0));
+    if (S.phase === "lobby" && !me() && !NET.joined && S.players.length < 16) { NET.joined = true; act({ t: "join", name: UI.name }); }
+    if (me() && (me().av || "") !== (store("sin_av") || "") && store("sin_av")) act({ t: "avatar", av: store("sin_av") });
+    if (prev && prev.phase !== S.phase) { UI.sel = null; UI.custom = false; window.scrollTo(0, 0); if (S.phase === "answer") UI.draft = {}; }
+    if (S.phase === "lobby") NET.joined = !!me() || NET.joined;
+    rememberRoom(); render(); effects(prev);
+  }
+}
+function rooms() { try { return JSON.parse(store("sin_rooms") || "[]").filter(r => Date.now() - r.t < 2 * 864e5); } catch (e) { return []; } }
+function rememberRoom() { if (!S || !me()) return; const L = rooms().filter(r => r.code !== S.code); L.unshift({ code: S.code, t: Date.now() }); store("sin_rooms", JSON.stringify(L.slice(0, 4))); }
+function leaveRoom() { if (NET.ws && S && S.phase === "lobby" && me()) act({ t: "leave" }); if (NET.ws) { srvSend({ t: "bye" }); try { NET.ws.close(); } catch (e) { } } NET.ws = null; NET.code = null; NET.joined = false; NET.queue = []; S = null; store("sin_last", null); history.replaceState(null, "", location.pathname); render(); }
+function newCode() { const A = "ABCDEFGHJKLMNPQRSTUVWXYZ"; let c = ""; for (let i = 0; i < 4; i++) c += A[Math.floor(Math.random() * A.length)]; return c; }
+function roomLink(code) { return location.origin + location.pathname + "?sala=" + code; }
+async function copyLink() {
+  const url = roomLink(S.code);
+  if (navigator.share && isMobile()) { try { await navigator.share({ title: "Sintonia", text: "Bora jogar Sintonia! Sala " + S.code, url }); return; } catch (e) { } }
+  try { await navigator.clipboard.writeText(url); toast("Link da sala copiado! Manda pros amigos."); } catch (e) { toast(url); }
+}
+
+/* ---------- peças visuais ---------- */
+const LOGO = `<svg viewBox="0 0 120 120" aria-hidden="true"><defs><linearGradient id="lg1" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#00e5ff"/><stop offset="1" stop-color="#ff2bd6"/></linearGradient></defs>
+<rect x="8" y="8" width="104" height="104" rx="28" fill="#110a22" stroke="url(#lg1)" stroke-width="5"/>
+<path d="M28 78a32 32 0 0 1 64 0" fill="none" stroke="#2c1c52" stroke-width="10" stroke-linecap="round"/>
+<path d="M28 78a32 32 0 0 1 64 0" fill="none" stroke="url(#lg1)" stroke-width="10" stroke-linecap="round" stroke-dasharray="2 9.5"/>
+<path d="M60 78 L80 52" stroke="#fff" stroke-width="5" stroke-linecap="round"/><circle cx="60" cy="78" r="7" fill="#fff"/>
+<path d="M30 96q7.5-8 15 0t15 0 15 0 15 0" fill="none" stroke="url(#lg1)" stroke-width="4" stroke-linecap="round"/></svg>`;
+function numCard(v, opt) { opt = opt || {}; const hid = v == null; return `<div class="ncard ${hid ? "hid" : ""} ${opt.cls || ""}" style="--k:${hid ? "#2c1c52" : numCol(v)}">${hid ? `<b>?</b>` : `<b class="num">${v}</b>`}<span class="gauge"><i style="width:${hid ? 0 : v}%"></i></span>${opt.label ? `<small>${opt.label}</small>` : ""}</div>`; }
+function tierCard(v, opt) { opt = opt || {}; const hid = v == null; return `<div class="tcard ${hid ? "hid" : ""} ${opt.cls || ""}" style="--k:${hid ? "#2c1c52" : TCOL[v]}"><b>${hid ? "?" : TIER[v]}</b>${opt.label ? `<small>${opt.label}</small>` : ""}</div>`; }
+function secretCard(c, opt) { return tierMode() ? tierCard(c.v, opt) : numCard(c.v, opt); }
+function tierChip(v) { return `<span class="tchip" style="--k:${TCOL[v]}">${TIER[v]}</span>`; }
+function scaleBar(th) {
+  const lo = tierMode() ? "F" : "1", hi = tierMode() ? "S" : "100";
+  return `<div class="scale"><span><b>${lo}</b>${esc(th.lo)}</span><i></i><span class="r">${esc(th.hi)}<b>${hi}</b></span></div>`;
+}
+function themeBanner(extra) {
+  const th = S.theme; if (!th) return ""; const c = catOf(th.cat);
+  return `<section class="theme">${eqBars()}<div class="tk"><span>${c ? c.ic + " " + esc(c.name) : "✍️ Tema do anfitrião"}</span><span class="pill">Rodada ${S.round}/${S.settings.rounds}</span>${coop() ? livesHTML() : ""}${S.phase === "reveal" ? "" : dlEl(S.dl)}</div>
+    <h1>${esc(th.t)}</h1>${scaleBar(th)}${extra || ""}</section>`;
+}
+function eqBars() { if (!eqBars.h) eqBars.h = Array.from({ length: 48 }, (_, i) => `<i style="--h:${20 + Math.round(Math.abs(Math.sin(i * 1.7)) * 70)}%;--d:${(i * 137 % 100) / 50}s"></i>`).join(""); return `<div class="eq" aria-hidden="true">${eqBars.h}</div>`; }
+function livesHTML() { const n = Math.max(0, S.coop ? S.coop.lives : 0); return `<span class="lives ${UI.hurtT && Date.now() - UI.hurtT < 900 ? "hurt" : ""}" title="Vidas do grupo">${"<i>❤️</i>".repeat(Math.min(n, 10))}${n === 0 ? "💀" : ""}<b class="num">${n}</b></span>`; }
+function banner(kick, title, text, extra) { return `<section class="banner"><div><span class="kick">${kick}</span><h2>${title}</h2>${text ? `<p>${text}</p>` : ""}</div>${extra ? `<div class="row bx">${extra}</div>` : ""}</section>`; }
+function seg(key, cur, opts, dis) { return `<div class="seg">${opts.map(([v, t]) => `<button data-a="set" data-k="${key}" data-v="${v}" class="${String(cur) === String(v) ? "on" : ""}" ${dis ? "disabled" : ""}>${t}</button>`).join("")}</div>`; }
+function readyBtn(label, wait) {
+  const m = me(); if (!m) return "";
+  const n = S.players.filter(p => p.ready).length, tot = S.players.filter(p => online(p.pid)).length;
+  return `<div class="row readybar"><button class="btn big ${m.ready ? "" : "gold"}" data-a="ready">${m.ready ? (wait || "Pronto ✓ (toque para desfazer)") : label}</button><span class="muted small">${n}/${tot} prontos</span>${isHost() ? `<button class="btn ghost sm" data-a="next">Avançar para todos</button>` : ""}</div>`;
+}
+
+/* ---------- vinheta de rodada, sons e confete ---------- */
+const VIN_MS = 2600;
+function vinOn() { return !!S && S.phase === "answer" && UI.vinSeen !== S.round && now() - S.phaseT < VIN_MS; }
+function vinheta() {
+  if (!vinOn()) return ""; const c = catOf(S.theme.cat), d = animDelay(S.phaseT);
+  return `<div class="vin" data-a="vin" style="${d}"><div class="vinbox" style="${d}"><span class="kick">Rodada ${S.round} de ${S.settings.rounds}</span><div class="vincat">${c ? c.ic + " " + esc(c.name) : "✍️ Tema do anfitrião"}</div><h1>${esc(S.theme.t)}</h1>${scaleBar(S.theme)}</div></div>`;
+}
+function tone(f, d, type, vol, when) { try { if (UI.mute) return; const A = UI.ac || (UI.ac = new (window.AudioContext || window.webkitAudioContext)()); const o = A.createOscillator(), g = A.createGain(), t = A.currentTime + (when || 0); o.type = type || "sine"; o.frequency.setValueAtTime(f, t); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol || 0.15, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(g); g.connect(A.destination); o.start(t); o.stop(t + d + 0.05); } catch (e) { } }
+const SFX = {
+  flip: v => { tone(220 + (v || 50) * 6, 0.25, "triangle", 0.12); },
+  bad: () => { tone(160, 0.35, "sawtooth", 0.1); tone(110, 0.45, "sawtooth", 0.1, 0.12); },
+  win: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.35, "triangle", 0.12, i * 0.11)),
+  pop: () => tone(880, 0.12, "sine", 0.08),
+  round: () => { tone(392, 0.2, "triangle", 0.1); tone(587, 0.3, "triangle", 0.1, 0.15); }
+};
+function confetti(n) {
+  const box = document.createElement("div"); box.className = "confetti"; const cols = ["#00e5ff", "#ff2bd6", "#f7c948", "#7ee36b", "#ff8a3d", "#a98bff"];
+  box.innerHTML = Array.from({ length: n || 90 }, () => `<i style="left:${Math.random() * 100}%;background:${cols[Math.floor(Math.random() * cols.length)]};--x:${(Math.random() - .5) * 200}px;--r:${Math.random() * 720}deg;animation-delay:${Math.random() * .5}s;animation-duration:${1.8 + Math.random() * 1.4}s"></i>`).join("");
+  document.body.appendChild(box); setTimeout(() => box.remove(), 4000);
+}
+function effects(prev) {
+  if (!S) return;
+  if (S.phase === "answer" && (!prev || prev.phase !== "answer" || prev.round !== S.round)) SFX.round();
+  if (S.phase === "reveal" && prev && prev.phase === "reveal" && (S.revN || 0) > (prev.revN || 0)) {
+    const r = S.res, list = r.order.slice(prev.revN || 0, S.revN), anyBad = coop() && list.some(id => r.wrong.includes(id));
+    const c = cardBy(list[list.length - 1]); SFX.flip(c && c.v);
+    if (anyBad) { setTimeout(SFX.bad, 350); UI.hurtT = Date.now() + 350; }
+    if (S.revN >= (r.n || r.order.length) && r.order.length === (r.n || r.order.length)) { if (coop() && r.perfect) { setTimeout(() => { SFX.win(); confetti(); }, 500); } }
+  }
+  if (S.phase === "tshow" && prev && prev.phase === "tvote") { const x = S.tier.last; setTimeout(() => x.placed === x.real ? (SFX.win(), confetti(50)) : SFX.flip(50 + (5 - x.real) * 10), 500); }
+  if (S.phase === "final" && prev && prev.phase !== "final" && S.won !== false) setTimeout(() => { SFX.win(); confetti(140); }, 300);
+}
+
+/* ---------- moldura ---------- */
+const PH = { lobby: "Sala de espera", answer: "Respostas", order: "Montando a ordem", reveal: "Revelação", tvote: "Votação", tshow: "Resultado", tboard: "Tier list", final: "Fim de jogo" };
+function render() {
+  const ae = document.activeElement, keep = ae && ae.id ? { id: ae.id, s: ae.selectionStart } : null;
+  const key = S ? S.phase + S.round + (S.tier ? S.tier.cur : "") : "home"; const sy = key === render.key ? window.scrollY : 0; render.key = key;
+  const ch = document.querySelector(".chat .msgs"), atBottom = !ch || ch.scrollHeight - ch.scrollTop - ch.clientHeight < 40;
+  $("#app").innerHTML = topBar() + `<main class="wrap">${S ? room() : homeView()}</main>` + (UI.rules ? rulesModal() : "") + vinheta();
+  if (keep) { const el = document.getElementById(keep.id); if (el) { el.focus(); if (keep.s != null && el.setSelectionRange) try { el.setSelectionRange(keep.s, keep.s); } catch (e) { } } }
+  window.scrollTo(0, sy);
+  const ch2 = document.querySelector(".chat .msgs"); if (ch2 && atBottom) ch2.scrollTop = ch2.scrollHeight;
+  clocks();
+}
+function topBar() {
+  const mob = isMobile();
+  const code = S ? `<span class="chip">${mob ? "" : "Sala "}<b>${esc(S.code)}</b><button class="btn sm ghost" data-a="copy" style="min-height:26px;padding:2px 8px">🔗${mob ? "" : " Link"}</button></span>` : "";
+  return `<header class="top"><div class="wrap"><div class="brand" data-a="home">${LOGO}${S && mob ? "" : `<span>Sin<b>tonia</b></span>`}</div>${code}
+    ${S && S.phase !== "lobby" && !mob ? `<span class="chip ph">${PH[S.phase] || ""}</span>` : ""}<span class="spacer"></span>
+    <button class="btn sm ghost" data-a="mute" title="Som">${UI.mute ? "🔇" : "🔊"}</button><button class="btn sm ghost" data-a="rules">${mob ? "?" : "Como funciona"}</button>
+    ${S ? `<button class="btn sm ${UI.leaveAsk ? "red" : "ghost"}" data-a="leave">${UI.leaveAsk ? "Sair mesmo?" : "Sair"}</button>` : ""}</div></header>`;
+}
+function room() {
+  const v = { lobby: lobbyView, answer: answerView, order: orderView, reveal: revealView, tvote: tvoteView, tshow: tshowView, tboard: tboardView, final: finalView }[S.phase];
+  const spect = !me() ? `<div class="flash" style="margin-top:14px">👀 ${S.phase === "lobby" ? (S.players.length >= 16 ? "Sala cheia (16 jogadores). Você está assistindo." : "Entrando na sala...") : "A partida já começou: você está assistindo. Na próxima partida você entra."}</div>` : "";
+  if (S.phase === "lobby") return spect + lobbyView();
+  return spect + `<div class="side"><div class="col">${v ? v() : ""}</div><aside class="col">${sidePanel()}</aside></div>`;
+}
+function sidePanel() {
+  const rk = S.players.slice().sort((a, b) => b.pts - a.pts);
+  const score = coop() ? `<div class="card col"><h3>Grupo</h3><div class="row">${livesHTML()}<span class="muted small">${S.coop.perfect} ${plural(S.coop.perfect, "rodada perfeita", "rodadas perfeitas")}</span></div>${S.coop.hist.length ? `<div class="hist">${S.coop.hist.map(h => `<div><span class="muted">R${h.round}</span> <span class="el">${esc(h.theme)}</span> <b class="${h.lost ? "bad" : "ok"}">${h.lost ? "−" + h.lost : "✓"}</b></div>`).join("")}</div>` : ""}<div class="row wrapchips">${S.players.map(p => `<span class="${online(p.pid) ? "" : "off"}">${tag(p.pid)}</span>`).join("")}</div></div>`
+    : `<div class="card col"><h3>Placar</h3><div class="board">${rk.map((p, i) => `<div class="${p.pid === MYPID ? "mine" : ""} ${online(p.pid) ? "" : "off"}"><span class="pos num">${i + 1}</span>${tag(p.pid)}<span class="spacer"></span><b class="num">${p.pts}</b></div>`).join("")}</div></div>`;
+  return score + chatBox();
+}
+function chatBox() { return `<div class="card chat col"><h3>Resenha</h3><div class="msgs">${(S.chat || []).map(c => `<div><b style="color:${c.c}">${esc(c.n)}:</b> ${esc(c.txt)}</div>`).join("") || `<span class="muted small">Ninguém falou nada ainda.</span>`}</div><div class="row"><input type="text" id="chatin" maxlength="200" placeholder="Mensagem" style="flex:1" autocomplete="off"><button class="btn sm" data-a="chat">Enviar</button></div></div>`; }
+
+/* ---------- início ---------- */
+function homeView() {
+  const total = CATS.reduce((n, c) => n + c.list.length, 0);
+  const sample = [["Seleções do mundo", "mais fraca", "mais forte"]];
+  return `<section class="hero2 sin"><div class="lights"><i></i><i></i></div><div class="hcol">
+    <div class="hbrand">${LOGO}<span>Sin<b>tonia</b></span></div>
+    <h1>Pense no número.<br><em>Entre na sintonia.</em></h1>
+    <p>O jogo de temas para jogar online com os amigos. Cada um recebe um número ou um tier secreto e responde algo do tema na mesma medida. Depois o grupo conversa, ordena e descobre quem estava na mesma frequência.</p>
+    <div class="row hcta"><a class="btn gold big" href="#jogar">Jogar agora</a><button class="btn big" data-a="rules">Como funciona</button></div>
+    <div class="hstats"><div><b class="num">${total}</b><span>temas</span></div><div><b class="num">${CATS.length}</b><span>categorias</span></div><div><b class="num">2</b><span>modos</span></div><div><b class="num">16</b><span>jogadores por sala</span></div></div></div>
+    <div class="demo"><div class="dth"><small>⚽ Futebol</small><b>${sample[0][0]}</b>${`<div class="scale"><span><b>1</b>${sample[0][1]}</span><i></i><span class="r">${sample[0][2]}<b>100</b></span></div>`}</div>
+      <div class="dcards">${[[7, "Venezuela", "Igão"], [58, "Japão", "Lu"], [96, "Brasil", "Dani"]].map(([v, a, n], k) => `<div class="dc" style="--d:${k}">${numCard(v)}<span class="ans">“${a}”</span><small>${n}</small></div>`).join("")}</div></div></section>
+  <div class="marquee"><div class="mtrack">${CATS.concat(CATS).map(c => `<span class="mq"><i>${c.ic}</i><b>${esc(c.name)}</b><em class="num">${c.list.length}</em></span>`).join("")}</div></div>
+  <div class="sec"><h2>Dois jeitos de jogar</h2></div>
+  <div class="grid2 modes">
+    <div class="card col mode m-esc"><div class="row"><div class="mini-cards">${numCard(12)}${numCard(81)}</div><div><span class="kick">Modo 1</span><h3>Escala</h3><span class="muted small">Inspirado no jogo de cartas Ito</span></div></div>
+      <ol class="steps2"><li>Cada um recebe um número secreto de <b>1 a 100</b>. Ninguém repete.</li><li>Sai um tema e cada um responde algo que combine com o seu número.</li><li>O grupo conversa e monta a lista: <b>maior no topo, menor na base</b>.</li><li>Os números são revelados um por um, de baixo pra cima.</li></ol>
+      <div class="row"><span class="pill">🤝 Cooperativo: o grupo tem vidas</span><span class="pill">🏆 Individual: cada um monta a sua ordem</span></div></div>
+    <div class="card col mode m-tier"><div class="row"><div class="mini-cards">${tierCard(0)}${tierCard(3)}</div><div><span class="kick">Modo 2</span><h3>Tier List</h3><span class="muted small">Do S ao F, com votação</span></div></div>
+      <ol class="steps2"><li>Cada um recebe um tier secreto: <b>S, A, B, C, D ou F</b>. Pode repetir.</li><li>Sai um tema e cada um responde algo daquele nível.</li><li>As cartas são julgadas uma por vez: todos votam no tier, menos o dono.</li><li>A carta vai para o tier mais votado e o tier real é revelado.</li></ol>
+      <div class="row"><span class="pill">🎯 Acertou o tier: +2</span><span class="pill">🗣️ Sua carta no tier certo: +3</span></div></div></div>
+  ${UI.invite ? `<div class="flash invite" style="margin-top:18px">🎟️ Você foi convidado para a sala <b>${esc(UI.invite)}</b>. Coloque seu nome e clique em <b>Entrar</b>.</div>` : ""}
+  <div class="card col play on" id="jogar" style="margin-top:22px">
+    <div class="row"><span class="pi">🌐</span><div><h3>Jogar online</h3><span class="muted small">Crie uma sala e mande o link para os amigos. Cada um joga no próprio celular.</span></div></div>
+    <div class="grid2"><label class="f" for="nm">Seu nome<input type="text" id="nm" maxlength="16" value="${esc(UI.name)}" placeholder="Ex.: Igão" autocomplete="off"></label>
+    <div class="f">Seu ícone<div class="avs">${AVS.map(a => `<button class="${(store("sin_av") || "") === a ? "on" : ""}" data-a="av" data-k="${a}">${a}</button>`).join("")}</div></div></div>
+    ${window.CG_SERVER ? `<div class="row"><button class="btn gold big" data-a="create">Criar sala</button><span class="muted small">ou</span><input type="text" id="code" maxlength="4" placeholder="Código" value="${esc(UI.invite)}" style="max-width:130px;text-transform:uppercase" autocomplete="off"><button class="btn big" data-a="join">Entrar</button></div>
+    ${rooms().length ? `<div class="row"><span class="small muted">Voltar para:</span>${rooms().slice(0, 3).map(r => `<button class="btn sm" data-a="rejoin" data-k="${esc(r.code)}">Sala ${esc(r.code)}</button>`).join("")}</div>` : ""}`
+    : `<div class="warn">O servidor das salas ainda não foi configurado nesta versão (arquivo <b>config.js</b>).</div>`}
+    <div class="err">${esc(UI.err)}</div></div>
+  <div class="sec"><h2>${total} temas em ${CATS.length} categorias</h2></div>
+  <div class="catgrid">${CATS.map(c => `<div class="cat"><i>${c.ic}</i><b>${esc(c.name)}</b><small>${[...new Set(c.list.map(x => x.t))].slice(0, 3).map(esc).join(" · ")}…</small><em class="num">${c.list.length}</em></div>`).join("")}</div>`;
+}
+
+/* ---------- sala de espera ---------- */
+function lobbyView() {
+  const st = S.settings, h = isHost(), dis = !h, all = !st.cats.length;
+  const nThemes = CATS.filter(c => all || st.cats.includes(c.id)).reduce((n, c) => n + c.list.length, 0);
+  const modeTxt = st.mode === "tier" ? "Tier List" : st.play === "coop" ? "Escala cooperativa" : "Escala individual";
+  return banner("Sala de espera", `Sala ${esc(S.code)}`, "Manda o link pros amigos: quem abrir entra direto na sala.", `<button class="btn sm gold" data-a="copy">🔗 ${isMobile() ? "Enviar link" : "Copiar link da sala"}</button><span class="pill">${S.players.length}/16 jogadores</span><span class="pill">${modeTxt}</span>`) +
+  `<div class="side"><div class="col">
+    <div class="card col"><div class="row"><h3>Modo de jogo</h3>${h ? "" : `<span class="muted small">(o anfitrião escolhe)</span>`}</div>
+      <div class="grid2 modepick">
+        <button class="mp ${st.mode === "escala" ? "on" : ""}" data-a="set" data-k="mode" data-v="escala" ${dis ? "disabled" : ""}><span class="mini-cards">${numCard(23)}${numCard(77)}</span><b>Escala</b><small>Números de 1 a 100, o maior no topo</small></button>
+        <button class="mp ${st.mode === "tier" ? "on" : ""}" data-a="set" data-k="mode" data-v="tier" ${dis ? "disabled" : ""}><span class="mini-cards">${tierCard(0)}${tierCard(4)}</span><b>Tier List</b><small>Tiers de S a F, com votação</small></button></div>
+      ${st.mode === "escala" ? `<label class="f">Como o grupo joga${seg("play", st.play, [["coop", "🤝 Cooperativo (vidas)"], ["solo", "🏆 Individual (pontos)"]], dis)}</label>
+        <p class="muted small" style="margin:0">${st.play === "coop" ? "Todos montam juntos uma única ordem. Cada carta com uma menor acima dela custa uma vida, e rodada perfeita dá uma vida de volta. Sobrevivam até a última rodada." : "Depois das respostas, cada um monta em segredo a sua ordem das cartas dos outros. Posição exata: +2. Errou por uma: +1. E se a maioria acertar a posição da sua carta, você ganha +2 por responder bem."}</p>` : `<p class="muted small" style="margin:0">Votou no tier real da carta: +2 (vizinho: +1). Sua carta ficou no seu tier real: +3 (vizinho: +1). Empate na votação: vale o tier mais perto da média dos votos.</p>`}
+      <div class="grid2">
+        <label class="f">Rodadas${seg("rounds", st.rounds, [[3, "3"], [5, "5"], [8, "8"], [10, "10"]], dis)}</label>
+        <label class="f">Cartas por jogador${seg("cards", st.cards, [[1, "1"], [2, "2"], ["up", "1 → 2"]], dis)}</label>
+        ${coop() ? `<label class="f">Vidas do grupo${seg("lives", st.lives, [[2, "2"], [3, "3"], [5, "5"]], dis)}</label>` : ""}
+        <label class="f">Tempo para responder${seg("tAns", st.tAns, [[60, "60s"], [90, "90s"], [150, "2min30"], [0, "Livre"]], dis)}</label>
+        ${st.mode === "escala" ? `<label class="f">Tempo para ordenar${seg("tOrd", st.tOrd, [[120, "2min"], [180, "3min"], [300, "5min"], [0, "Livre"]], dis)}</label>` : `<label class="f">Tempo de votação por carta${seg("tVote", st.tVote, [[30, "30s"], [45, "45s"], [90, "90s"], [0, "Livre"]], dis)}</label>`}
+      </div></div>
+    <div class="card col"><div class="row"><h3>Categorias</h3><span class="pill">${nThemes} temas</span><span class="spacer"></span>${h && !all ? `<button class="btn sm" data-a="set" data-k="allcats" data-v="1">Marcar todas</button>` : ""}</div>
+      <div class="catpick">${CATS.map(c => `<button class="${all || st.cats.includes(c.id) ? "on" : ""}" data-a="set" data-k="cat" data-v="${c.id}" ${dis ? "disabled" : ""}><i>${c.ic}</i><span>${esc(c.name)}</span><em>${c.list.length}</em></button>`).join("")}</div>
+      ${h ? `<span class="muted small">Toque para ligar e desligar. O anfitrião também pode trocar o tema ou escrever um tema próprio durante a partida.</span>` : ""}</div>
+  </div><div class="col">
+    <div class="card col"><div class="row"><h3>Jogadores</h3><span class="pill">${S.players.length}/16</span></div>
+      <div class="people">${S.players.map(p => `<div class="${online(p.pid) ? "" : "off"}">${tag(p.pid, p.pid === S.hostPid ? " 👑" : "")}${p.pid === MYPID ? `<span class="pill you">você</span>` : ""}<span class="spacer"></span>${h && p.pid !== MYPID ? `<button class="btn sm ghost" data-a="kick" data-k="${p.pid}" title="Tirar da sala">✕</button>` : ""}</div>`).join("")}</div>
+      ${me() ? `<div class="row"><input type="text" id="rn" maxlength="16" value="${esc(me().name)}" style="flex:1" autocomplete="off"><button class="btn sm" data-a="rename">Trocar nome</button></div>` : ""}
+      ${h ? `<button class="btn gold big" data-a="start" ${S.players.length < 2 ? "disabled" : ""}>${S.players.length < 2 ? "Precisa de pelo menos 2 jogadores" : "Começar partida"}</button>` : `<div class="flash small">Esperando o anfitrião começar a partida.</div>`}</div>
+    ${chatBox()}</div></div>`;
+}
+
+/* ---------- respostas ---------- */
+function answerView() {
+  const mine = S.cards.filter(c => c.pid === MYPID), h = isHost();
+  const others = S.players.map(p => { const cs = S.cards.filter(c => c.pid === p.pid), done = cs.every(c => c.ans || c.done); return `<span class="stat ${done ? "done" : ""}">${tag(p.pid)}${done ? "✓" : "…"}</span>`; }).join("");
+  const tools = h ? `<div class="row hosttools"><button class="btn sm" data-a="reroll">🎲 Sortear outro tema</button><button class="btn sm ${UI.custom ? "gold" : ""}" data-a="customopen">✍️ Escrever um tema</button><button class="btn sm ghost" data-a="next">Encerrar respostas</button></div>
+    ${UI.custom ? `<div class="custom grid3"><label class="f">Tema<input type="text" id="ct" maxlength="70" placeholder="Ex.: Lanches do McDonald's" autocomplete="off"></label><label class="f">Ponta baixa (${tierMode() ? "F" : "1"})<input type="text" id="clo" maxlength="30" placeholder="pior" autocomplete="off"></label><label class="f">Ponta alta (${tierMode() ? "S" : "100"})<input type="text" id="chi" maxlength="30" placeholder="melhor" autocomplete="off"></label><button class="btn gold" data-a="custom">Usar este tema</button></div>` : ""}` : "";
+  return themeBanner(tools) +
+    (mine.length ? `<div class="sec"><h2>${mine.length > 1 ? "Suas cartas" : "Sua carta"}</h2><span class="muted small">Só você vê. Responda algo do tema que combine com ${tierMode() ? "o seu tier" : "o seu número"}.</span></div>
+    <div class="mycards">${mine.map((c, k) => `<div class="card myc"><div class="deal" style="${animDelay(S.phaseT + VIN_MS - 400)}">${secretCard(c, { label: tierMode() ? tierHint(c.v) : numHint(c.v) })}</div><div class="col" style="flex:1">
+      ${c.ans && UI.draft[c.id] == null ? `<div class="sent"><span class="muted small">Sua resposta</span><b>“${esc(c.ans)}”</b><button class="btn sm ghost" data-a="edit" data-k="${c.id}">Editar</button></div>`
+        : `<label class="f" for="a_${c.id}">Sua resposta ${mine.length > 1 ? k + 1 : ""}<input type="text" id="a_${c.id}" data-draft="${c.id}" maxlength="60" value="${esc(UI.draft[c.id] != null ? UI.draft[c.id] : c.ans)}" placeholder="Ex.: ${esc(example())}" autocomplete="off" enterkeyhint="send"></label><button class="btn gold" data-a="ans" data-k="${c.id}">Enviar resposta</button>`}
+      </div></div>`).join("")}</div>` : "") +
+    `<div class="card col"><h3>Quem já respondeu</h3><div class="row wrapchips">${others}</div></div>`;
+}
+function numHint(v) { return v <= 10 ? "lá embaixo" : v <= 30 ? "baixo" : v <= 45 ? "meio pra baixo" : v <= 55 ? "bem no meio" : v <= 70 ? "meio pra cima" : v <= 90 ? "alto" : "lá em cima"; }
+function tierHint(v) { return ["o topo", "muito bom", "bom", "mediano", "fraco", "o fundo"][v]; }
+function example() { const e = { futebol: "Neymar", comida: "Lasanha", animais: "Capivara", lugares: "Paris" }; return (S.theme && e[S.theme.cat]) || "sua resposta"; }
+
+/* ---------- ordem (escala): o MAIOR fica no topo ---------- */
+function cardBack(cls) { return `<div class="cback ${cls || ""}"><span>${LOGO}</span></div>`; }
+function ladderEnds(inner) { return `<div class="ladder"><div class="rail"><i></i></div><div class="lend hi"><b>${tierMode() ? "S" : "100"}</b>${esc(S.theme.hi)}<span>topo</span></div>${inner}<div class="lend lo"><b>${tierMode() ? "F" : "1"}</b>${esc(S.theme.lo)}<span>base</span></div></div>`; }
+function orderView() {
+  const co = coop(), list = co ? S.order : (S.priv[MYPID] || []);
+  const mine = S.cards.filter(c => c.pid === MYPID);
+  const intro = co ? `Todo mundo mexe na mesma lista. O <b>maior</b> fica no topo e o <b>menor</b> na base. Conversem, discutam e, quando concordarem, todos confirmam.`
+    : `Monte <b>a sua</b> ordem das cartas dos outros, em segredo: o maior no topo, o menor na base. Pode conversar à vontade (e blefar).`;
+  const rows = list.map((id, i) => ({ id, i })).reverse().map(({ id, i }) => orderRow(id, i, list.length)).join("");
+  return themeBanner() + `<div class="tip"><span>💡</span><div>${intro} <span class="muted">Toque numa carta e depois no lugar para onde ela vai, ou use as setas.</span></div></div>
+    ${!co && mine.length ? `<div class="row ref"><span class="muted small">Sua referência:</span>${mine.map(c => `<span class="refc">${numCard(c.v, { cls: "xs" })}“${esc(c.ans)}”</span>`).join("")}</div>` : ""}
+    ${ladderEnds(rows)}
+    ${!co ? `<p class="muted small">${S.privDone || 0} jogadores montando. Cada ordem só aparece no fim.</p>` : ""}
+    ${readyBtn(co ? "Confirmar a ordem do grupo" : "Minha ordem está pronta", co ? "Confirmado ✓ (se alguém mexer, desconfirma)" : undefined)}`;
+}
+function orderRow(id, i, n) {
+  const c = cardBy(id), mineC = c.pid === MYPID, sel = UI.sel === id, lm = S.lastMove && S.lastMove.id === id && now() - S.lastMove.t < 2500;
+  return `<div class="orow ${sel ? "sel" : ""} ${UI.sel && !sel ? "target" : ""} ${lm ? "moved" : ""} ${mineC ? "mine" : ""}" data-a="pick" data-k="${id}" data-i="${i}" style="--c:${pl(c.pid).color}">
+    <span class="pos num">${i + 1}º</span>${mineC ? numCard(c.v, { cls: "xs" }) : cardBack("xs")}
+    <div class="otxt"><b>${esc(c.ans)}</b>${tag(c.pid)}</div>
+    <div class="arrows"><button class="btn sm ghost" data-a="mv" data-k="${id}" data-d="1" ${i === n - 1 ? "disabled" : ""} aria-label="Subir">▲</button><button class="btn sm ghost" data-a="mv" data-k="${id}" data-d="-1" ${i === 0 ? "disabled" : ""} aria-label="Descer">▼</button></div></div>`;
+}
+function moveTo(id, to) {
+  if (coop()) { act({ t: "move", id, to }); const L = S.order, i = L.indexOf(id); L.splice(i, 1); L.splice(to, 0, id); S.lastMove = { id, t: now() }; }
+  else { const L = (S.priv[MYPID] || []).slice(), i = L.indexOf(id); L.splice(i, 1); L.splice(to, 0, id); S.priv[MYPID] = L; act({ t: "myorder", list: L }); }
+  render();
+}
+
+/* ---------- revelação: de baixo pra cima, uma por vez ---------- */
+function animDelay(t0) { return `animation-delay:${-Math.max(0, now() - (t0 || 0))}ms`; }
+function revealView() {
+  const r = S.res, co = coop(), n = r.n || r.order.length, k = Math.min(S.revN || 0, n), all = k >= n, fresh = now() - (S.revT || 0) < 1600;
+  const rows = [];
+  for (let i = n - 1; i >= 0; i--) {
+    const id = r.order[i], c = id && cardBy(id), on = i < k && c && c.v != null, isNew = on && i === k - 1 && fresh;
+    const bad = co && on && r.wrong.includes(id);
+    if (!c) { rows.push(`<div class="orow rv slot"><span class="pos num">${i + 1}º</span>${cardBack("xs")}<div class="otxt"><b class="muted">?</b></div></div>`); continue; }
+    rows.push(`<div class="orow rv ${on ? "on" : ""} ${isNew ? "now" : ""} ${bad ? "bad" : co && on ? "good" : ""} ${i === k ? "next" : ""}" style="--c:${pl(c.pid).color};${isNew ? animDelay(S.revT) : ""}">
+      <span class="pos num">${i + 1}º</span><div class="flip ${on ? "open" : ""}" style="${isNew ? animDelay(S.revT) : ""}">${cardBack("xs")}${on ? numCard(c.v, { cls: "xs" }) : ""}</div>
+      <div class="otxt"><b>${esc(c.ans)}</b>${tag(c.pid)}</div>${bad ? `<span class="mark">💔</span>` : co && on ? `<span class="mark">✓</span>` : i === k ? `<span class="mark nx">⏳</span>` : ""}</div>`);
+  }
+  const prog = `<div class="revprog"><div class="dots">${Array.from({ length: n }, (_, i) => `<i class="${i < k ? (co && r.wrong.includes(r.order[i]) ? "bad" : "on") : ""}"></i>`).join("")}</div><span>${all ? "Tudo revelado" : `Revelando ${k + 1}º de ${n}`}</span>
+    ${!all ? (isHost() ? `<button class="btn sm gold" data-a="revnext">Revelar próxima</button><button class="btn sm ghost" data-a="revall">Revelar todas</button>` : "") + dlEl(S.dl) : ""}</div>`;
+  let res = "";
+  if (all && co) res = r.perfect ? `<div class="result good pop"><b>Sintonia perfeita!</b><span>Ninguém fora do lugar. O grupo ganhou uma vida.</span>${livesHTML()}</div>`
+    : `<div class="result bad pop"><b>${r.lost} ${plural(r.lost, "carta fora", "cartas fora")} de ordem</b><span>Cada carta com uma menor acima dela custa uma vida. ${r.lives <= 0 ? "As vidas acabaram!" : "Ainda dá!"}</span>${livesHTML()}</div>`;
+  if (all && !co && r.gain) {
+    const rk = S.players.slice().sort((a, b) => (r.gain[b.pid].order + r.gain[b.pid].bonus) - (r.gain[a.pid].order + r.gain[a.pid].bonus));
+    const mine = (r.priv && r.priv[MYPID]) || [];
+    res = `<div class="card col pop"><h3>Pontos da rodada</h3><div class="board">${rk.map(p => { const g = r.gain[p.pid]; return `<div class="${p.pid === MYPID ? "mine" : ""}">${tag(p.pid)}<span class="spacer"></span><span class="muted small">ordem +${g.order}${g.bonus ? ` · resposta clara +${g.bonus}` : ""}</span><b class="num">+${g.order + g.bonus}</b></div>`; }).join("")}</div></div>
+    ${mine.length ? `<div class="card col"><h3>A sua ordem (do maior para o menor)</h3><div class="mineorder">${mine.slice().reverse().map(id => { const c = cardBy(id), i = mine.indexOf(id), tr = mine.slice().sort((a, b) => cardBy(a).v - cardBy(b).v).indexOf(id), d = Math.abs(i - tr); return `<span class="${d === 0 ? "ok" : d === 1 ? "near" : "bad"}">${numCard(c.v, { cls: "xs" })}${esc(c.ans)}</span>`; }).join("")}</div></div>` : ""}`;
+  }
+  return themeBanner() + `<div class="sec"><h2>${co ? "A ordem do grupo" : "A ordem verdadeira"}</h2><span class="muted small">de baixo pra cima</span></div>${prog}
+    ${ladderEnds(rows.join(""))}${res}${all ? readyBtn(S.round >= S.settings.rounds || (co && r.lives <= 0) ? "Ver o resultado final" : "Próxima rodada") : ""}`;
+}
+
+/* ---------- tier list ---------- */
+function tierRows(hl) {
+  const done = S.tier.done; return `<div class="tiers">${TIER.map((t, i) => `<div class="trow"><span class="tl" style="--k:${TCOL[i]}">${t}</span><div class="titems">${done.filter(d => d.placed === i).map(d => { const c = cardBy(d.id); return `<span class="titem ${d.id === hl ? "hl" : ""} ${d.real === d.placed ? "hit" : ""}" style="--c:${pl(c.pid).color}">${esc(c.ans)}<small>${esc(pl(c.pid).name)}${d.real !== d.placed ? ` · era ${TIER[d.real]}` : " ✓"}</small></span>`; }).join("")}</div></div>`).join("")}</div>`;
+}
+function tvoteView() {
+  const c = cardBy(S.tier.queue[S.tier.cur]), own = c.pid === MYPID, myV = S.tier.votes[MYPID];
+  const vs = S.players.filter(p => p.pid !== c.pid), voted = S.tier.voted || [];
+  return themeBanner() + `<div class="sec"><h2>Carta ${S.tier.cur + 1} de ${S.tier.queue.length}</h2><span class="muted small">Em que tier essa resposta fica?</span></div>
+    <div class="card vcard" style="--c:${pl(c.pid).color}"><div class="vtop">${tag(c.pid)}<span class="spacer"></span>${own ? tierCard(c.v, { cls: "sm", label: "seu tier" }) : cardBack("sm")}</div><b class="big">“${esc(c.ans)}”</b></div>
+    ${own ? `<div class="flash">É a sua carta: você não vota nela. Defenda (ou blefe) na conversa enquanto os outros decidem.</div>` : me() ? `<div class="vbtns">${TIER.map((t, i) => `<button class="${myV === i ? "on" : ""}" style="--k:${TCOL[i]}" data-a="vote" data-k="${i}">${t}</button>`).join("")}</div><p class="muted small">${myV != null ? "Voto registrado. Dá pra trocar até todos votarem." : "Toque no tier."}</p>` : ""}
+    <div class="row wrapchips">${vs.map(p => `<span class="stat ${voted.includes(p.pid) ? "done" : ""}">${tag(p.pid)}${voted.includes(p.pid) ? "✓" : "…"}</span>`).join("")}${isHost() ? `<button class="btn sm ghost" data-a="next">Fechar votação</button>` : ""}</div>
+    <div class="sec"><h3>Tier list da rodada</h3></div>${tierRows()}`;
+}
+function tshowView() {
+  const r = S.tier.last, c = cardBy(r.id), mx = Math.max(1, ...r.cnt), hit = r.placed === r.real;
+  const myG = r.pts[MYPID] || 0;
+  return themeBanner() + `<div class="card vcard"><div class="vtop">${tag(c.pid)}<span class="spacer"></span><span class="muted small">Carta ${S.tier.cur + 1} de ${S.tier.queue.length}</span></div><b class="big">“${esc(c.ans)}”</b>
+    <div class="vres"><div><small>O grupo colocou em</small>${tierCard(r.placed, { cls: "flipin" })}</div><div><small>O tier real era</small>${tierCard(r.real, { cls: "flipin d2" })}</div></div>
+    <div class="result ${hit ? "good" : Math.abs(r.placed - r.real) === 1 ? "near" : "bad"}"><b>${hit ? "Na mosca!" : Math.abs(r.placed - r.real) === 1 ? "Quase!" : "Errou feio!"}</b>${me() ? `<span>${myG ? `Você ganhou <b>+${myG}</b>.` : "Você não pontuou nesta carta."}</span>` : ""}</div>
+    <div class="bars">${TIER.map((t, i) => `<div><span class="tl" style="--k:${TCOL[i]}">${t}</span><i style="width:${r.cnt[i] / mx * 100}%;--k:${TCOL[i]}"></i><span class="who">${Object.entries(r.votes).filter(([p, v]) => v === i && p !== c.pid).map(([p]) => esc(pl(p).name)).join(", ")}</span></div>`).join("")}</div></div>
+    ${readyBtn(S.tier.cur + 1 >= S.tier.queue.length ? "Ver a tier list" : "Próxima carta")}${dlEl(S.dl) ? `<p class="muted small">Segue sozinho em alguns segundos.</p>` : ""}`;
+}
+function tboardView() {
+  const last = S.round >= S.settings.rounds;
+  return themeBanner() + `<div class="sec"><h2>A tier list da rodada</h2><span class="muted small">✓ = ficou no tier certo</span></div>${tierRows()}${readyBtn(last ? "Ver o resultado final" : "Próxima rodada")}`;
+}
+
+/* ---------- fim ---------- */
+function finalView() {
+  const h = isHost(), again = h ? `<button class="btn gold big" data-a="again">Jogar de novo</button>` : `<span class="muted small">O anfitrião pode começar outra partida.</span>`;
+  if (coop() && S.coop) {
+    const won = S.won;
+    return `<section class="endhero ${won ? "good" : "bad"}"><span class="kick">${won ? "Vitória do grupo" : "Fim de jogo"}</span><h1>${won ? "Vocês estão em sintonia!" : "Perderam a sintonia"}</h1><p>${won ? `Sobreviveram às ${S.settings.rounds} rodadas com ${S.coop.lives} ${plural(S.coop.lives, "vida", "vidas")} sobrando e ${S.coop.perfect} ${plural(S.coop.perfect, "rodada perfeita", "rodadas perfeitas")}.` : `As vidas acabaram na rodada ${S.round}. ${S.coop.perfect} ${plural(S.coop.perfect, "rodada perfeita", "rodadas perfeitas")} no caminho.`}</p>${livesHTML()}</section>
+      <div class="card col"><h3>Rodadas</h3><div class="hist big">${S.coop.hist.map(x => `<div><span class="muted">Rodada ${x.round}</span> <span class="el">${esc(x.theme)}</span> <b class="${x.lost ? "bad" : "ok"}">${x.lost ? `−${x.lost} ${plural(x.lost, "vida", "vidas")}` : "Perfeita"}</b></div>`).join("")}</div></div><div class="row">${again}</div>`;
+  }
+  const rk = S.players.slice().sort((a, b) => b.pts - a.pts), top = rk.slice(0, 3), ord = [1, 0, 2].filter(i => top[i]);
+  return `<section class="endhero"><span class="kick">Resultado final</span><h1>${esc(rk[0].name)} ${rk[1] && rk[1].pts === rk[0].pts ? "e cia. empataram" : "venceu!"}</h1><p>${tierMode() ? "Tier List" : "Escala individual"} · ${S.settings.rounds} rodadas</p>
+    <div class="podium">${ord.map(i => { const p = top[i]; return `<div class="pd p${i + 1}" style="--c:${p.color}"><span class="av">${esc(p.av || p.name[0].toUpperCase())}</span><b>${esc(p.name)}</b><span class="num">${p.pts} ${plural(p.pts, "pt", "pts")}</span><i>${i + 1}º</i></div>`; }).join("")}</div></section>
+    <div class="card col"><h3>Classificação</h3><div class="board">${rk.map((p, i) => `<div class="${p.pid === MYPID ? "mine" : ""}"><span class="pos num">${i + 1}</span>${tag(p.pid)}<span class="spacer"></span><b class="num">${p.pts}</b></div>`).join("")}</div></div><div class="row">${again}</div>`;
+}
+
+/* ---------- como funciona ---------- */
+function rulesModal() {
+  return `<div class="modal" data-a="rulesclose"><div class="mbox col" data-stop="1"><div class="row"><h2>Como funciona</h2><span class="spacer"></span><button class="btn sm" data-a="rulesclose">Fechar</button></div>
+  <h3>🎚️ Escala</h3><ul><li>Cada jogador recebe um número secreto de 1 a 100. Ninguém tem número repetido.</li><li>Sai um tema, por exemplo <i>Seleções do mundo (1 = mais fraca, 100 = mais forte)</i>. Quem tirou 7 pode responder “Venezuela”; quem tirou 96, “Brasil”.</li><li>Todo mundo vê as respostas, mas não os números. O grupo conversa e monta a lista com o maior no topo e o menor na base.</li><li>Os números são revelados um por um, de baixo pra cima.</li></ul>
+  <p><b>Cooperativo:</b> uma única ordem para o grupo todo. Cada carta que tem uma carta menor acima dela custa uma vida (igual ao Ito). Rodada perfeita devolve uma vida. Sobrevivam até o fim.</p>
+  <p><b>Individual:</b> cada um monta em segredo a sua ordem das cartas dos outros. Posição exata +2, errou por uma +1. Se a maioria acertar a posição exata da sua carta, você ganha +2 por responder bem.</p>
+  <h3>🏆 Tier List</h3><ul><li>Cada jogador recebe um tier secreto: S, A, B, C, D ou F. Pode repetir.</li><li>Cada um responde algo do tema que combine com o seu tier.</li><li>As cartas são julgadas uma por vez. Todo mundo vota no tier, menos o dono da carta.</li><li>A carta vai para o tier mais votado. Empate: vale o tier mais perto da média dos votos.</li><li>Votou no tier real: +2 (vizinho: +1). Sua carta ficou no seu tier real: +3 (vizinho: +1).</li></ul>
+  <h3>Dicas</h3><ul><li>Joguem em call: a graça é discutir. O app guarda as respostas e monta a lista.</li><li>O anfitrião pode sortear outro tema ou escrever um tema próprio na hora.</li><li>“Cartas por jogador 1 → 2”: na segunda metade da partida cada um recebe 2 cartas.</li></ul></div></div>`;
+}
+
+/* ---------- relógios e animação ---------- */
+function clocks() {
+  document.querySelectorAll("[data-dl]").forEach(el => { const d = +el.dataset.dl; if (!d) { el.textContent = ""; return; } const s = Math.max(0, Math.ceil((d - now()) / 1000)); el.textContent = s >= 60 ? Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0") : s + "s"; el.classList.toggle("hot", s <= 10); });
+}
+setInterval(() => {
+  clocks();
+  if (!S) return;
+  const v = vinOn(); if (v !== UI.vinWas) { UI.vinWas = v; render(); }
+}, 250);
+
+/* ---------- cliques ---------- */
+document.addEventListener("click", e => {
+  const el = e.target.closest("[data-a]"); if (!el) return;
+  const stop = e.target.closest("[data-stop]"); if (stop && el.contains(stop) && el !== stop) return;
+  const a = el.dataset.a, k = el.dataset.k;
+  if (el.tagName === "A") return;
+  e.preventDefault();
+  switch (a) {
+    case "home": if (!S) window.scrollTo(0, 0); break;
+    case "rules": UI.rules = true; render(); break;
+    case "rulesclose": UI.rules = false; render(); break;
+    case "av": store("sin_av", store("sin_av") === k ? null : k); render(); break;
+    case "create": case "join": case "rejoin": {
+      const nm = ($("#nm") ? $("#nm").value : UI.name).trim(); if (!nm) { UI.err = "Coloque o seu nome."; render(); return; }
+      UI.name = nm; store("sin_name", nm); UI.err = "";
+      const code = a === "create" ? newCode() : a === "rejoin" ? k : ($("#code").value || "").trim().toUpperCase();
+      if (!/^[A-Z]{4}$/.test(code)) { UI.err = "O código tem 4 letras."; render(); return; }
+      NET.joined = false; history.replaceState(null, "", "?sala=" + code); srvConnect(code, a === "create"); toast(a === "create" ? "Criando a sala..." : "Entrando..."); break;
+    }
+    case "copy": copyLink(); break;
+    case "leave": if (!UI.leaveAsk) { UI.leaveAsk = true; render(); setTimeout(() => { UI.leaveAsk = false; render(); }, 3000); } else { UI.leaveAsk = false; leaveRoom(); } break;
+    case "set": act({ t: "set", k, v: el.dataset.v }); break;
+    case "kick": act({ t: "kick", pid: k }); break;
+    case "rename": { const v = $("#rn").value.trim(); if (v) { UI.name = v; store("sin_name", v); act({ t: "rename", name: v }); } break; }
+    case "start": act({ t: "start" }); break;
+    case "chat": sendChat(); break;
+    case "ans": sendAns(k); break;
+    case "edit": UI.draft[k] = cardBy(k).ans; render(); { const i = $("#a_" + k); if (i) i.focus(); } break;
+    case "reroll": act({ t: "reroll" }); break;
+    case "customopen": UI.custom = !UI.custom; render(); break;
+    case "custom": { const title = $("#ct").value.trim(); if (!title) { toast("Escreva o tema."); return; } act({ t: "custom", title, lo: $("#clo").value, hi: $("#chi").value }); UI.custom = false; break; }
+    case "pick": {
+      if (e.target.closest("[data-a=mv]")) return;
+      if (!me()) return;
+      if (!UI.sel) { UI.sel = k; render(); return; }
+      if (UI.sel === k) { UI.sel = null; render(); return; }
+      const id = UI.sel; UI.sel = null; moveTo(id, +el.dataset.i); break;
+    }
+    case "mv": { if (!me()) return; const L = coop() ? S.order : S.priv[MYPID]; const i = L.indexOf(k); UI.sel = null; moveTo(k, Math.max(0, Math.min(L.length - 1, i + +el.dataset.d))); break; }
+    case "revnext": act({ t: "revnext" }); break;
+    case "revall": act({ t: "revall" }); break;
+    case "mute": UI.mute = !UI.mute; store("sin_mute", UI.mute ? "1" : null); render(); break;
+    case "vin": UI.vinSeen = S.round; render(); break;
+    case "ready": act({ t: "ready" }); break;
+    case "next": act({ t: "next" }); break;
+    case "vote": act({ t: "vote", v: +k }); S.tier.votes[MYPID] = +k; render(); break;
+    case "again": act({ t: "again" }); break;
+  }
+});
+document.addEventListener("input", e => { const d = e.target.dataset && e.target.dataset.draft; if (d) UI.draft[d] = e.target.value; if (e.target.id === "nm") UI.name = e.target.value; });
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape" && UI.rules) { UI.rules = false; render(); return; }
+  if (e.key !== "Enter") return;
+  if (e.target.id === "chatin") { e.preventDefault(); sendChat(); }
+  else if (e.target.dataset && e.target.dataset.draft) { e.preventDefault(); sendAns(e.target.dataset.draft); }
+  else if (e.target.id === "code") { e.preventDefault(); document.querySelector("[data-a=join]").click(); }
+});
+function sendChat() { const i = $("#chatin"); if (!i || !i.value.trim()) return; act({ t: "chat", txt: i.value }); i.value = ""; }
+function sendAns(id) { const i = $("#a_" + id); const v = (i ? i.value : UI.draft[id] || "").trim(); if (!v) { toast("Escreva a sua resposta."); return; } act({ t: "ans", id, txt: v }); const c = cardBy(id); if (c) c.ans = v; delete UI.draft[id]; render(); }
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && NET.code && (!NET.ws || NET.ws.readyState > 1)) { NET.ws = null; srvConnect(NET.code, false); } });
+window.addEventListener("resize", () => { clearTimeout(UI.rs); UI.rs = setTimeout(render, 200); });
+
+/* ---------- início ---------- */
+(function boot() {
+  const q = new URLSearchParams(location.search), sala = (q.get("sala") || "").toUpperCase();
+  if (/^[A-Z]{4}$/.test(sala)) { if (UI.name && window.CG_SERVER) { srvConnect(sala, false); } else UI.invite = sala; }
+  render();
+})();
+
+</script></body></html>

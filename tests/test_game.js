@@ -1,0 +1,37 @@
+// node tests/test_game.js : simula partidas inteiras dos três modos
+global.CATS = require("../src/temas.js").CATS;
+const E = require("../src/engine.js");
+const { ALL_THEMES } = require("../src/temas.js");
+let t = 1e12; const ok = (c, m) => { if (!c) { console.error("FALHOU:", m); process.exit(1); } };
+function game(mode, play, n, cards) {
+  const S = E.newGame("ABCD", "p0", "Ana"); for (let i = 1; i < n; i++) E.applyAction(S, { t: "join", name: "J" + i }, "p" + i, t);
+  const h = (a, pid) => E.applyAction(S, a, pid || "p0", t);
+  h({ t: "set", k: "mode", v: mode }); h({ t: "set", k: "play", v: play }); h({ t: "set", k: "rounds", v: 4 }); h({ t: "set", k: "cards", v: cards });
+  ok(h({ t: "start" }), "start");
+  let guard = 0;
+  while (S.phase !== "final" && guard++ < 500) {
+    t += 1000;
+    if (S.phase === "answer") {
+      const v = E.view(S, "p1"); ok(v.cards.filter(c => c.pid !== "p1").every(c => c.v === null), "segredo vazou");
+      if (mode === "escala") { const vs = S.cards.map(c => c.v); ok(new Set(vs).size === vs.length, "número repetido"); }
+      S.cards.forEach(c => h({ t: "ans", id: c.id, txt: "resp " + c.v }, c.pid));
+    } else if (S.phase === "order") {
+      if (play === "coop") { const s = S.cards.slice().sort((a, b) => a.v - b.v); if (S.round % 2) s.forEach((c, i) => h({ t: "move", id: c.id, to: i }, "p1")); }
+      else S.players.forEach(p => { const L = S.priv[p.pid].slice().sort((a, b) => S.cards.find(c => c.id === a).v - S.cards.find(c => c.id === b).v); h({ t: "myorder", list: L }, p.pid); });
+      S.players.forEach(p => h({ t: "ready", v: 1 }, p.pid));
+    } else if (S.phase === "tvote") {
+      const c = S.cards.find(c => c.id === S.tier.queue[S.tier.cur]); S.players.forEach((p, i) => { if (p.pid !== c.pid) h({ t: "vote", v: i % 2 ? c.v : 5 }, p.pid); });
+    } else if (S.phase === "reveal" && S.revN < S.res.order.length) {
+      const v = E.view(S, "p2"); const hidden = S.res.order.slice(S.revN).filter(id => S.cards.find(c => c.id === id).pid !== "p2");
+      ok(hidden.every(id => v.cards.find(c => c.id === id).v === null), "revelação vazou");
+      t += 5000; E.gameTick(S, t);
+    } else S.players.forEach(p => h({ t: "ready", v: 1 }, p.pid));
+  }
+  ok(S.phase === "final", "não terminou " + mode + play);
+  return S;
+}
+let S = game("escala", "coop", 5, 1); console.log("coop:", S.won ? "venceu" : "perdeu", "vidas", S.coop.lives, S.coop.hist.map(h => h.lost).join(","));
+S = game("escala", "solo", 6, "up"); console.log("solo:", S.players.map(p => p.name + " " + p.pts).join(" | "));
+S = game("tier", "coop", 7, 1); console.log("tier:", S.players.map(p => p.name + " " + p.pts).join(" | "));
+for (let n = 1; n <= 24; n++) { const d = E.dealTiers(n); ok(d.length === n, "tiers"); }
+console.log("temas:", ALL_THEMES, "| tudo certo");
