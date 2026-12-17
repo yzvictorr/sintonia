@@ -1,3 +1,8 @@
+/* não redesenha a tela no meio de um toque/clique (senão o botão some e o clique se perde) */
+const HOLD = { down: false, pend: false, at: 0 };
+function holdRender(fn) { if (HOLD.down && Date.now() - HOLD.at < 1500) { HOLD.pend = fn; return true; } return false; }
+document.addEventListener("pointerdown", () => { HOLD.down = true; HOLD.at = Date.now(); }, true);
+["pointerup", "pointercancel"].forEach(ev => document.addEventListener(ev, () => { HOLD.down = false; if (HOLD.pend) { const f = HOLD.pend; HOLD.pend = false; setTimeout(f, 40); } }, true));
 /* ================= Sintonia: telas e rede ================= */
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -5,7 +10,71 @@ const store = (k, v) => { try { if (v === undefined) return localStorage.getItem
 const MYPID = store("sin_pid") || (() => { const p = "p" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36); store("sin_pid", p); return p; })();
 const TIER = ["S", "A", "B", "C", "D", "F"];
 const TCOL = ["#ff3b6b", "#ff8a3d", "#ffd23f", "#7ee36b", "#3fc6ff", "#9a7bff"];
-const AVS = ["😎", "🦊", "🐸", "🐼", "🦁", "🐙", "👽", "🤖", "🐯", "🦄", "🐧", "🔥", "⚡", "🎯", "👑", "🍕"];
+/* ---------- camisas (avatar dos jogadores): padrões de clubes de verdade, sem escudo ---------- */
+// [padrão, cor 1, cor 2, cor 3, clube] · v listras verticais, h horizontais, s faixa diagonal, c faixa central, b faixa no peito, m mangas, x metades, p lisa
+const AVKITS = [
+  ["h", "#c8102e", "#111111", "", "Flamengo"], ["p", "#ffffff", "#111111", "", "Corinthians"], ["p", "#006437", "#ffffff", "", "Palmeiras"], ["b", "#ffffff", "#e30613", "#111111", "São Paulo"],
+  ["p", "#ffffff", "#111111", "", "Santos"], ["s", "#111111", "#ffffff", "", "Vasco"], ["v", "#8a1538", "#00613c", "#ffffff", "Fluminense"], ["v", "#111111", "#ffffff", "", "Botafogo"],
+  ["v", "#0d80bf", "#111111", "#ffffff", "Grêmio"], ["p", "#e30613", "#ffffff", "", "Internacional"], ["v", "#ffffff", "#111111", "", "Atlético-MG"], ["p", "#0033a0", "#ffffff", "", "Cruzeiro"],
+  ["b", "#ffffff", "#0055a4", "#e30613", "Bahia"], ["h", "#d0101b", "#0b3d91", "#ffffff", "Fortaleza"], ["h", "#d71920", "#111111", "", "Sport"], ["v", "#c8102e", "#111111", "", "Athletico-PR"],
+  ["v", "#111111", "#ffffff", "", "Ceará"], ["h", "#cc1010", "#111111", "", "Vitória"],
+  ["p", "#ffffff", "#e8c400", "", "Real Madrid"], ["v", "#a50044", "#004d98", "", "Barcelona"], ["p", "#6cabdd", "#ffffff", "", "Manchester City"], ["p", "#c8102e", "#ffffff", "", "Liverpool"],
+  ["p", "#da291c", "#111111", "", "Manchester United"], ["m", "#ef0107", "#ffffff", "", "Arsenal"], ["p", "#034694", "#ffffff", "", "Chelsea"], ["p", "#dc052d", "#ffffff", "", "Bayern"],
+  ["c", "#0a1d4a", "#d0101b", "#ffffff", "PSG"], ["v", "#ffffff", "#111111", "", "Juventus"], ["v", "#d0101b", "#111111", "", "Milan"], ["v", "#0a4aa6", "#111111", "", "Inter de Milão"],
+  ["p", "#fde100", "#111111", "", "Borussia Dortmund"], ["v", "#d0101b", "#ffffff", "", "Atlético de Madrid"], ["p", "#e30613", "#ffffff", "", "Benfica"], ["v", "#1d4fa8", "#ffffff", "", "Porto"]
+];
+const AVKITS_BR = 18; // as 18 primeiras são do Brasil
+function kitIdx(av, name) { const m = /^k(\d+)$/.exec(av || ""); if (m && AVKITS[+m[1]]) return +m[1]; let h = 0; for (const c of String(name || av || "?")) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h % AVKITS.length; }
+function kitSVG(k, txt) {
+  const [pat, c1, c2, c3x] = AVKITS[k] || AVKITS[0], c3 = c3x || c2, id = "kt" + (kitSVG.n = (kitSVG.n || 0) + 1);
+  const SH = "M30 12 L42 8 Q50 16 58 8 L70 12 L92 26 L82 44 L72 38 L72 92 L28 92 L28 38 L18 44 L8 26 Z";
+  let d = "";
+  if (pat === "v") for (let i = 1; i < 9; i += 2) d += `<rect x="${i * 11.1}" y="0" width="11.1" height="100" fill="${c3x && i % 4 === 3 ? c3 : c2}"/>`;
+  if (pat === "h") for (let i = 1; i < 8; i += 2) d += `<rect x="0" y="${8 + i * 11}" width="100" height="11" fill="${c3x && i % 4 === 3 ? c3 : c2}"/>`;
+  if (pat === "s") d = `<path d="M18 20 L34 8 L86 92 L70 92 Z" fill="${c2}"/>`;
+  if (pat === "c") d = `<rect x="40" y="0" width="20" height="100" fill="${c2}"/>${c3x ? `<rect x="37" y="0" width="3" height="100" fill="${c3}"/><rect x="60" y="0" width="3" height="100" fill="${c3}"/>` : ""}`;
+  if (pat === "b") d = c3x ? `<rect x="0" y="38" width="100" height="7" fill="${c2}"/><rect x="0" y="45" width="100" height="4" fill="#ffffff"/><rect x="0" y="49" width="100" height="7" fill="${c3}"/>` : `<rect x="0" y="40" width="100" height="16" fill="${c2}"/>`;
+  if (pat === "m") d = `<path d="M70 12 L92 26 L82 44 L72 38 Z M30 12 L8 26 L18 44 L28 38 Z" fill="${c2}"/>`;
+  if (pat === "x") d = `<rect x="50" y="0" width="50" height="100" fill="${c2}"/>`;
+  const light = pat === "p" && /^#(f|e|6c|fd)/i.test(c1);
+  const t = txt ? `<text x="50" y="75" text-anchor="middle" font-family="Archivo, Inter, sans-serif" font-weight="900" font-size="32" fill="${light ? "#111" : "#fff"}" stroke="rgba(0,0,0,.5)" stroke-width="${light ? 0 : 1.2}">${String(txt).replace(/[<>&"]/g, "")}</text>` : "";
+  return `<svg class="kit" viewBox="4 4 92 92" aria-hidden="true"><defs><clipPath id="${id}"><path d="${SH}"/></clipPath></defs><path d="${SH}" fill="${c1}"/><g clip-path="url(#${id})">${d}</g><path d="M44 8 Q50 16 56 8 L58 9 Q50 22 42 9Z" fill="${pat === "p" ? c2 : "#fff"}"/><path d="${SH}" fill="none" stroke="rgba(0,0,0,.4)" stroke-width="2.5"/>${t}</svg>`;
+}
+function kitIni(name) { const w = String(name || "?").trim().split(/\s+/); return ((w[0] || "?")[0] + (w.length > 1 ? w[w.length - 1][0] : "")).toUpperCase(); }
+/* camisa de um jogador da sala (p = {av, name}) */
+function AV(p) { return p ? kitSVG(kitIdx(p.av, p.name), kitIni(p.name)) : kitSVG(0, "?"); }
+/* seletor de camisa da tela inicial: Brasil e Europa */
+const KSHORT = { "Manchester City": "Man. City", "Manchester United": "Man. United", "Inter de Milão": "Inter", "Borussia Dortmund": "Dortmund", "Atlético de Madrid": "Atl. Madrid", "Internacional": "Inter-RS", "Athletico-PR": "Athletico" };
+function kitPicker(cur, name) {
+  const k = /^k\d+$/.test(cur || "") ? kitIdx(cur, name) : -1, ini = kitIni(name || "?");
+  const b = i => `<button type="button" class="${i === k ? "on" : ""}" data-a="av" data-k="k${i}" title="${AVKITS[i][4]}" aria-label="Camisa do ${AVKITS[i][4]}">${kitSVG(i, ini)}<small>${KSHORT[AVKITS[i][4]] || AVKITS[i][4]}</small></button>`;
+  const all = AVKITS.map((_, i) => i);
+  return `<div class="kitg"><span class="kitl">🇧🇷 Brasil</span><div class="kits">${all.slice(0, AVKITS_BR).map(b).join("")}</div><span class="kitl">🇪🇺 Europa</span><div class="kits">${all.slice(AVKITS_BR).map(b).join("")}</div>${k >= 0 ? `<span class="kitsel">Você vai jogar com a camisa do <b>${AVKITS[k][4]}</b></span>` : ""}</div>`;
+}
+
+/* ---------- troca a tela sem derrubar o campo em que a pessoa está digitando ---------- */
+function setApp(html, root) {
+  root = root || document.getElementById("app");
+  const ae = document.activeElement;
+  const typing = ae && ae.id && root.contains(ae) && (ae.tagName === "TEXTAREA" || (ae.tagName === "INPUT" && /^(text|search|email|tel|url|password|)$/.test(ae.type || "")));
+  if (!typing) { root.innerHTML = html; return; }
+  const tmp = root.cloneNode(false); tmp.innerHTML = html;
+  const nw = tmp.querySelector("#" + (window.CSS && CSS.escape ? CSS.escape(ae.id) : ae.id));
+  if (!nw || nw.tagName !== ae.tagName) { root.innerHTML = html; return; }
+  const sync = (o, n) => { for (const a of [...o.attributes]) if (!n.hasAttribute(a.name) && a.name !== "value") o.removeAttribute(a.name); for (const a of [...n.attributes]) if (a.name !== "value" && o.getAttribute(a.name) !== a.value) o.setAttribute(a.name, a.value); };
+  const walk = (o, n) => {
+    if (o === ae) { sync(o, n); return true; }
+    const nk = [...n.childNodes], ki = nk.findIndex(c => c === nw || (c.contains && c.contains(nw)));
+    const ok = [...o.childNodes].find(c => c === ae || (c.contains && c.contains(ae)));
+    if (ki < 0 || !ok || ok.nodeName !== nk[ki].nodeName) return false;
+    for (const c of [...o.childNodes]) if (c !== ok) o.removeChild(c);
+    nk.forEach((c, i) => { if (i < ki) o.insertBefore(c, ok); else if (i > ki) o.appendChild(c); });
+    if (o !== root) sync(o, n);
+    return walk(ok, nk[ki]);
+  };
+  if (!walk(root, tmp)) root.innerHTML = html;
+}
+
 let S = null;
 const UI = { theme: store("sin_theme") || "neon", drawer: null, chatSeen: 0, streamer: !!store("sin_streamer"), mute: !!store("sin_mute"), name: store("sin_name") || "", err: "", draft: {}, sel: null, invite: "", rules: false, custom: false, leaveAsk: false };
 const NET = { ws: null, code: null, seq: Date.now(), queue: [], tries: 0, hb: null, off: 0, joined: false };
@@ -34,7 +103,7 @@ function catOf(id) { if (id === "turma") return { id: "turma", ic: "👥", name:
 function numCol(v) { const h = 205 - (v - 1) / 99 * 215; return `hsl(${(h + 360) % 360} 95% 58%)`; }
 function dlEl(d) { return d ? `<b class="clock num" data-dl="${d}">–</b>` : ""; }
 function plural(n, a, b) { return n === 1 ? a : b; }
-function tag(pid, extra) { const p = pl(pid); return `<span class="tagw" style="--c:${p.color}">${p.av ? `<i class="av">${esc(p.av)}</i>` : `<span class="dot"></span>`}${esc(p.name)}${extra || ""}</span>`; }
+function tag(pid, extra) { const p = pl(pid); return `<span class="tagw" style="--c:${p.color}"><i class="av">${AV(p)}</i>${esc(p.name)}${extra || ""}</span>`; }
 function online(pid) { return !S.on || S.on[pid] !== 0; }
 
 /* ---------- rede (servidor na Cloudflare) ---------- */
@@ -67,7 +136,7 @@ function onSrv(m) {
 }
 function rooms() { try { return JSON.parse(store("sin_rooms") || "[]").filter(r => Date.now() - r.t < 2 * 864e5); } catch (e) { return []; } }
 function rememberRoom() { if (!S || !me()) return; const L = rooms().filter(r => r.code !== S.code); L.unshift({ code: S.code, t: Date.now() }); store("sin_rooms", JSON.stringify(L.slice(0, 4))); }
-function leaveRoom() { if (NET.ws && S && S.phase === "lobby" && me()) act({ t: "leave" }); if (NET.ws) { srvSend({ t: "bye" }); try { NET.ws.close(); } catch (e) { } } NET.ws = null; NET.code = null; NET.joined = false; NET.queue = []; S = null; store("sin_last", null); history.replaceState(null, "", location.pathname); render(); }
+function leaveRoom() { UI.invite = ""; if (NET.ws && S && S.phase === "lobby" && me()) act({ t: "leave" }); if (NET.ws) { srvSend({ t: "bye" }); try { NET.ws.close(); } catch (e) { } } NET.ws = null; NET.code = null; NET.joined = false; NET.queue = []; S = null; store("sin_last", null); history.replaceState(null, "", location.pathname); render(); }
 function newCode() { const A = "ABCDEFGHJKLMNPQRSTUVWXYZ"; let c = ""; for (let i = 0; i < 4; i++) c += A[Math.floor(Math.random() * A.length)]; return c; }
 function roomLink(code) { return location.origin + location.pathname + "?sala=" + code; }
 async function copyLink() {
@@ -168,12 +237,13 @@ function effects(prev) {
 /* ---------- moldura ---------- */
 const PH = { guess: "Chutes", lobby: "Sala de espera", answer: "Respostas", order: "Montando a ordem", tplace: "Montando a tier list", reveal: "Revelação", tvote: "Votação", tshow: "Resultado", tboard: "Tier list", final: "Fim de jogo" };
 function render() {
+  if (holdRender(render)) return;
   if (UI.hold) { UI.pending = true; return; }
   document.body.dataset.theme = UI.theme;
   const ae = document.activeElement, keep = ae && ae.id ? { id: ae.id, s: ae.selectionStart } : null;
   const key = S ? S.phase + S.round + (S.tier ? S.tier.cur : "") : "home"; const changed = key !== render.key, sy = changed ? 0 : window.scrollY; render.key = key;
   const ch = document.querySelector(".chat .msgs"), atBottom = !ch || ch.scrollHeight - ch.scrollTop - ch.clientHeight < 40;
-  $("#app").innerHTML = topBar() + `<main class="wrap ${changed ? "enter" : ""}">${S ? room() : homeView()}</main>` + (UI.rules ? rulesModal() : "") + (UI.qr ? qrModal() : "") + vinheta() + mobileBar() + menuSheet();
+  setApp(topBar() + `<main class="wrap ${changed ? "enter" : ""}">${S ? room() : homeView()}</main>` + (UI.rules ? rulesModal() : "") + (UI.qr ? qrModal() : "") + vinheta() + mobileBar() + menuSheet());
   if (UI.qr) drawQR();
   if (keep) { const el = document.getElementById(keep.id); if (el) { el.focus(); if (keep.s != null && el.setSelectionRange) try { el.setSelectionRange(keep.s, keep.s); } catch (e) { } } }
   window.scrollTo(0, sy);
@@ -211,7 +281,11 @@ function sidePanel() {
 function chatBox() { if (S.flash && ["answer", "order", "tplace", "tvote"].includes(S.phase)) return `<div class="card chat col"><h3>Resenha</h3><div class="flash small">⚡ Rodada relâmpago: chat fechado até a revelação.</div></div>`; return `<div class="card chat col"><h3>Resenha</h3><div class="msgs">${(S.chat || []).map(c => `<div><b style="color:${c.c}">${esc(c.n)}:</b> ${esc(c.txt)}</div>`).join("") || `<span class="muted small">Ninguém falou nada ainda.</span>`}</div><div class="row"><input type="text" id="chatin" maxlength="200" placeholder="Mensagem" style="flex:1" autocomplete="off"><button class="btn sm" data-a="chat">Enviar</button></div></div>`; }
 
 /* ---------- início ---------- */
+function inviteView() {
+  return `<section class="invwrap"><div class="card col play invcard" id="jogar"><span class="kick">Você foi convidado</span><h2>Sala <b class="num">${esc(UI.invite)}</b></h2><label class="f" for="nm">Seu nome<input type="text" id="nm" maxlength="16" value="${esc(UI.name)}" placeholder="Ex.: Igão" autocomplete="off" enterkeyhint="go"></label><div class="f">Sua camisa${kitPicker(store("sin_av"), UI.name)}</div><input type="hidden" id="code" value="${esc(UI.invite)}"><button class="btn gold big" data-a="join">Entrar na sala</button><div class="err">${esc(UI.err)}</div><button class="btn sm ghost" data-a="noinv">Ver o jogo ou criar outra sala</button></div></section>`;
+}
 function homeView() {
+  if (UI.invite && !NET.code) return inviteView();
   const total = CATS.reduce((n, c) => n + c.list.length, 0);
   const sample = [["Seleções do mundo", "mais fraca", "mais forte"]];
   return `<section class="hero2 sin"><div class="lights"><i></i><i></i></div><div class="hcol">
@@ -236,7 +310,7 @@ function homeView() {
   <div class="card col play on" id="jogar" style="margin-top:22px">
     <div class="row"><span class="pi">🌐</span><div><h3>Jogar online</h3><span class="muted small">Crie uma sala e mande o link para os amigos. Cada um joga no próprio celular.</span></div></div>
     <div class="grid2"><label class="f" for="nm">Seu nome<input type="text" id="nm" maxlength="16" value="${esc(UI.name)}" placeholder="Ex.: Igão" autocomplete="off"></label>
-    <div class="f">Seu ícone<div class="avs">${AVS.map(a => `<button class="${(store("sin_av") || "") === a ? "on" : ""}" data-a="av" data-k="${a}">${a}</button>`).join("")}</div></div></div>
+    <div class="f">Sua camisa${kitPicker(store("sin_av"), UI.name)}</div></div>
     ${window.CG_SERVER ? `<div class="row"><button class="btn gold big" data-a="create">Criar sala</button><span class="muted small">ou</span><input type="text" id="code" maxlength="4" placeholder="Código" value="${esc(UI.invite)}" style="max-width:130px;text-transform:uppercase" autocomplete="off"><button class="btn big" data-a="join">Entrar</button></div>
     ${rooms().length ? `<div class="row"><span class="small muted">Voltar para:</span>${rooms().slice(0, 3).map(r => `<button class="btn sm" data-a="rejoin" data-k="${esc(r.code)}">Sala ${codeTxt(r.code)}</button>`).join("")}</div>` : ""}`
     : `<div class="warn">O servidor das salas ainda não foi configurado nesta versão (arquivo <b>config.js</b>).</div>`}
@@ -548,7 +622,7 @@ function pStatus(p) {
   if (["order", "tplace", "reveal", "tshow", "tboard"].includes(ph)) return p.ready ? ["ok", ""] : ["wait", ""];
   return ["", ""];
 }
-function avatar(p, big) { return `<span class="ava ${big ? "big" : ""}" style="--c:${p.color}">${p.av ? esc(p.av) : esc((p.name || "?")[0].toUpperCase())}</span>`; }
+function avatar(p, big) { return `<span class="ava ${big ? "big" : ""}" style="--c:${p.color}">${AV(p)}</span>`; }
 function mesa() {
   if (!S || S.phase === "lobby" || S.phase === "final") return "";
   return `<div class="mesa">${S.players.map(p => { const [st, b] = pStatus(p); return `<div class="seat ${st} ${p.pid === MYPID ? "me" : ""}" title="${esc(p.name)}">${avatar(p)}${p.pid === S.hostPid ? `<i class="crown">👑</i>` : ""}<span class="badge">${st === "ok" ? ic("check") : st === "typing" ? "<i></i><i></i><i></i>" : b}</span><small>${esc(p.name)}</small></div>`; }).join("")}</div>`;
@@ -699,7 +773,8 @@ document.addEventListener("click", e => {
     case "home": if (!S) window.scrollTo(0, 0); break;
     case "rules": UI.rules = true; UI.menu = false; render(); break;
     case "rulesclose": UI.rules = false; render(); break;
-    case "av": store("sin_av", store("sin_av") === k ? null : k); render(); break;
+    case "noinv": UI.invite = ""; UI.err = ""; history.replaceState(null, "", location.pathname); return render();
+    case "av": store("sin_av", k); if (S && me()) act({ t: "avatar", av: k }); render(); break;
     case "create": case "join": case "rejoin": {
       const nm = ($("#nm") ? $("#nm").value : UI.name).trim(); if (!nm) { UI.err = "Coloque o seu nome."; render(); return; }
       UI.name = nm; store("sin_name", nm); UI.err = "";
@@ -773,7 +848,11 @@ window.addEventListener("resize", () => { clearTimeout(UI.rs); UI.rs = setTimeou
 
 /* ---------- início ---------- */
 (function boot() {
+  if (!/^k\d+$/.test(store("sin_av") || "")) store("sin_av", "k" + Math.floor(Math.random() * AVKITS.length));
   const q = new URLSearchParams(location.search), sala = (q.get("sala") || "").toUpperCase();
   if (/^[A-Z]{4}$/.test(sala)) { if (UI.name && window.CG_SERVER) { srvConnect(sala, false); } else UI.invite = sala; }
   render();
 })();
+
+document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target && e.target.id === "nm" && !S) { e.preventDefault(); const b = document.querySelector(UI.invite ? '[data-a="join"]' : '[data-a="create"]'); if (b) b.click(); } });
+document.addEventListener("input", e => { if (e.target && e.target.id === "nm") document.querySelectorAll(".kits text").forEach(x => { x.textContent = kitIni(e.target.value || "?"); }); });
