@@ -883,6 +883,8 @@ function allGuessed(S) { return guessers(S).every(p => S.guess[p.pid] != null ||
 
 /* ---------- ações dos jogadores ---------- */
 function applyAction(S, a, pid, t) {
+  // revanche: mesma sala, mesmos jogadores e configurações, começa direto
+  if (a && a.t === "rematch") { if (!applyAction(S, { t: "again" }, pid, t)) return false; applyAction(S, { t: "start" }, pid, t); return true; }
   const me = P(S, pid), host = pid === S.hostPid, st = S.settings;
   switch (a.t) {
     case "join": if (S.phase !== "lobby") return false; if (!addPlayer(S, pid, a.name)) return false; syncTeams(S); return true;
