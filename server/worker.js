@@ -901,7 +901,7 @@ function applyAction(S, a, pid, t) {
       S.guess[pid] = v; if (allGuessed(S)) toReveal(S, t); return true;
     }
     case "rename": if (!me) return false; me.name = cleanTxt(a.name, 16) || me.name; return true;
-    case "avatar": if (!me) return false; me.av = cleanTxt(a.av, 4); return true;
+    case "avatar": if (!me) return false; me.av = cleanTxt(a.av, 7); return true;
     case "chat": { if (chatLocked(S)) return false; const txt = cleanTxt(a.txt, 200); if (!txt) return false; S.chat.push({ n: me ? me.name : "Espectador", c: me ? me.color : "#8d9bb4", txt }); if (S.chat.length > 60) S.chat.splice(0, S.chat.length - 60); return true; }
     case "set": {
       if (!host || S.phase !== "lobby") return false;
