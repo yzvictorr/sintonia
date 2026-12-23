@@ -322,7 +322,7 @@ const PH = { guess: "Chutes", lobby: "Sala de espera", answer: "Respostas", orde
 function render() {
   if (holdRender(render)) return;
   if (UI.hold) { UI.pending = true; return; }
-  document.body.dataset.theme = UI.theme; document.documentElement.classList.toggle("light", UI.theme === "papel");
+  document.body.dataset.theme = document.documentElement.classList.contains("light") ? "papel" : "neon"; // só claro ou escuro
   const ae = document.activeElement, keep = ae && ae.id ? { id: ae.id, s: ae.selectionStart } : null;
   const key = S ? S.phase + S.round + (S.tier ? S.tier.cur : "") : "home"; const changed = key !== render.key, sy = changed ? 0 : window.scrollY; render.key = key;
   const ch = document.querySelector(".chat .msgs"), atBottom = !ch || ch.scrollHeight - ch.scrollTop - ch.clientHeight < 40;
@@ -338,11 +338,11 @@ function topBar() {
   const code = S ? `<span class="chip">${mob ? "" : "Sala "}<b>${codeTxt(S.code)}</b><button class="btn sm ghost icb" data-a="copy" title="Copiar o link da sala">${ic("link")}${mob ? "" : " Link"}</button></span>` : "";
   return `<header class="top"><div class="wrap"><div class="brand" data-a="home">${LOGO}${S && mob ? "" : `<span>Sin<b>tonia</b></span>`}</div>${code}
     ${S && S.phase !== "lobby" && !mob ? `<span class="chip ph">${PH[S.phase] || ""}</span>` : ""}<span class="spacer"></span>
-    ${mob ? `<button class="btn sm ghost icb" data-a="menu" title="Opções">${ic("menu")}</button>` : `<button class="btn sm ghost icb" data-a="theme" title="Visual: ${THEMES.find(t => t[0] === UI.theme)[1]}">${ic("palette")}</button><button class="btn sm ${UI.streamer ? "red" : "ghost"} icb" data-a="streamer" title="Modo streamer: esconde o código da sala e as suas cartas">${ic("cam")}${UI.streamer && !mob ? " AO VIVO" : ""}</button><button class="btn sm ghost icb" data-a="mute" title="Som">${ic(UI.mute ? "mute" : "sound")}</button><button class="btn sm ghost icb" data-a="rules" title="Como funciona">${ic("help")} Como funciona</button>`}
+    ${mob ? `<button class="btn sm ghost icb" data-a="menu" title="Opções">${ic("menu")}</button>` : `${thmBtn()}<button class="btn sm ${UI.streamer ? "red" : "ghost"} icb" data-a="streamer" title="Modo streamer: esconde o código da sala e as suas cartas">${ic("cam")}${UI.streamer && !mob ? " AO VIVO" : ""}</button><button class="btn sm ghost icb" data-a="mute" title="Som">${ic(UI.mute ? "mute" : "sound")}</button><button class="btn sm ghost icb" data-a="rules" title="Como funciona">${ic("help")} Como funciona</button>`}
     ${S ? `<button class="btn sm ${UI.leaveAsk ? "red" : "ghost"} icb" data-a="leave" title="Sair da sala">${ic("exit")}${UI.leaveAsk ? " Sair mesmo?" : mob ? "" : " Sair"}</button>` : ""}</div></header>`;
 }
 function menuSheet() { const mob = isMobile(); return `${UI.menu && mob ? `<div class="sheet2 top0" data-a="menuclose"><div class="sheetbox2 menubox" data-stop="1"><span class="handle"></span>
-      <button class="btn icb" data-a="theme">${ic("palette")} Visual: ${THEMES.find(t => t[0] === UI.theme)[1]}</button>
+      <button class="btn icb" data-a="lighttog">${ico(document.documentElement.classList.contains("light") ? "lua" : "sol")}</button><span class="small muted" style="align-self:center">Modo claro / escuro</span>
       <button class="btn icb ${UI.streamer ? "red" : ""}" data-a="streamer">${ic("cam")} Modo streamer: ${UI.streamer ? "ligado" : "desligado"}</button>
       <button class="btn icb" data-a="mute">${ic(UI.mute ? "mute" : "sound")} Som: ${UI.mute ? "desligado" : "ligado"}</button>
       <button class="btn icb" data-a="rules">${ic("help")} Como funciona</button></div></div>` : ""}`; }
@@ -1040,6 +1040,7 @@ document.addEventListener("click", e => {
   const b = e.target.closest && e.target.closest('[data-a="lighttog"]'); if (!b) return; e.stopPropagation(); e.preventDefault();
   const html = document.documentElement; html.classList.add("thm-anim"); const on = html.classList.toggle("light"); setTimeout(() => html.classList.remove("thm-anim"), 450);
   try { localStorage.setItem("cg_light", on ? "1" : "0"); } catch (_) { }
+  document.body.dataset.theme = on ? "papel" : "neon";
   document.querySelectorAll('[data-a="lighttog"]').forEach(x => { x.innerHTML = ico(on ? "lua" : "sol"); x.title = on ? "Modo escuro" : "Modo claro"; });
 }, true);
 
