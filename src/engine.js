@@ -9,6 +9,7 @@ const DEF = { mode: "escala", play: "coop", cats: [], rounds: 5, cards: 1, lives
 const FLASH = { tAns: 35, tOrd: 35, tVote: 15 }; // rodada relâmpago
 const REV_FIRST = 2200, REV_MS = 4200, REV_MS_TIER = 3000;
 
+function tlSnap(S, box, f) { box.tl = box.tl || []; const v = {}; S.players.forEach(p => { v[p.pid] = Math.round(f(p)); }); box.tl.push(v); if (box.tl.length > 90) box.tl = box.tl.filter((_, i) => i % 2 === 0 || i === box.tl.length - 1); } // linha do tempo para o gráfico do fim
 function rnd(n) { return Math.floor(Math.random() * n); }
 function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 function clamp(x, a, b) { return Math.max(a, Math.min(b, x)); }
@@ -81,7 +82,7 @@ function dealTiers(n) {
   return Array.from({ length: n }, (_, i) => i % 6);
 }
 function startRound(S, t) {
-  S.round++;
+  if (!isCoop(S)) tlSnap(S, S, p => p.pts || 0); S.round++;
   // rodada relâmpago: surpresa a partir da 2ª rodada, nunca duas seguidas
   S.flash = !!S.settings.flash && S.round > 1 && !S.lastFlash && Math.random() < 0.3; S.lastFlash = S.flash;
   S.theme = drawTheme(S); S.res = null; S.tier = null; S.order = null; S.priv = {}; S.place = null;
@@ -214,7 +215,7 @@ function tierNext(S, t) {
 
 function endRound(S, t) {
   const coopDead = isCoop(S) && S.coop.lives <= 0;
-  if (coopDead || S.round >= S.settings.rounds) { setPhase(S, "final", t, 0); S.flash = false; S.won = isCoop(S) ? !coopDead : null; return; }
+  if (coopDead || S.round >= S.settings.rounds) { if (!isCoop(S)) tlSnap(S, S, p => p.pts || 0); setPhase(S, "final", t, 0); S.flash = false; S.won = isCoop(S) ? !coopDead : null; return; }
   startRound(S, t);
 }
 function allReady(S) { return S.players.every(p => p.ready || !isOn(S, p.pid)); }
@@ -274,7 +275,7 @@ function applyAction(S, a, pid, t) {
     case "start": {
       if (!host || S.phase !== "lobby" || S.players.length < 2) return false;
       if (isDuo(S)) { syncTeams(S); fixSolo(S); }
-      S.round = 0; S.players.forEach(p => p.pts = 0); S.coop = { lives: st.lives, perfect: 0, hist: [] }; S.won = null; S.lastFlash = false;
+      S.round = 0; S.tl = []; S.players.forEach(p => p.pts = 0); S.coop = { lives: st.lives, perfect: 0, hist: [] }; S.won = null; S.lastFlash = false;
       S.stats = {}; S.players.forEach(p => stat(S, p.pid)); S.blefe = null; S.contro = null; S.teamPts = isDuo(S) ? S.teams.map(() => 0) : null;
       addLog(S, `Começou: ${st.mode === "tier" ? "Tier List" : "Escala"} ${isCoop(S) ? "cooperativa" : isDuo(S) ? "em duplas" : "individual"}!`, "round");
       startRound(S, t); return true;
@@ -309,6 +310,12 @@ function applyAction(S, a, pid, t) {
       if (S.phase !== "tvote" || !me) return false; const c = curCard(S); if (!c || c.pid === pid) return false;
       const v = +a.v; if (!(v >= 0 && v <= 5)) return false; S.tier.votes[pid] = v; if (allVoted(S)) tierClose(S, t); return true;
     }
+    case "like": { // curtir o tema da rodada (vale para o ranking de temas mais divertidos)
+      if (!me || !S.theme || ["lobby", "final"].includes(S.phase)) return false;
+      S.tlog = S.tlog || []; let e = S.tlog.find(x => x.r === S.round);
+      if (!e) { e = { r: S.round, t: S.theme.t, lo: S.theme.lo, hi: S.theme.hi, l: [] }; S.tlog.push(e); }
+      const i = e.l.indexOf(pid); if (i >= 0) e.l.splice(i, 1); else e.l.push(pid); S.lastLike = { t: e.t, lo: e.lo, hi: e.hi, d: i >= 0 ? -1 : 1 }; return true;
+    }
     case "revnext": if (!host || S.phase !== "reveal") return false; return revStep(S, t, false);
     case "revall": if (!host || S.phase !== "reveal") return false; return revStep(S, t, true);
     case "ready": {
@@ -320,7 +327,7 @@ function applyAction(S, a, pid, t) {
     case "next": if (!host) return false; return advance(S, t);
     case "again": {
       if (!host || S.phase !== "final") return false;
-      S.phase = "lobby"; S.round = 0; S.cards = []; S.theme = null; S.res = null; S.tier = null; S.place = null; S.flash = false; S.teamPts = null; S.players.forEach(p => { p.pts = 0; p.ready = false; }); syncTeams(S); S.uid = S.code + ":" + t; return true;
+      S.tlog = []; S.phase = "lobby"; S.round = 0; S.cards = []; S.theme = null; S.res = null; S.tier = null; S.place = null; S.flash = false; S.teamPts = null; S.players.forEach(p => { p.pts = 0; p.ready = false; }); syncTeams(S); S.uid = S.code + ":" + t; return true;
     }
     case "end": if (!host || S.phase === "lobby" || S.phase === "final") return false; setPhase(S, "final", t, 0); S.flash = false; S.won = isCoop(S) ? S.coop.lives > 0 : null; return true;
   }

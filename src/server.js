@@ -14,6 +14,12 @@ export class Room {
   }
   async fetch(req) {
     const url = new URL(req.url);
+    if (url.pathname === "/rank") { // ranking global de temas curtidos (um objeto só)
+      let R = (await this.state.storage.get("rank")) || {};
+      if (req.method === "POST") { const L = await req.json(); const k = String(L.t || "").trim().toLowerCase().slice(0, 80); if (k) { const e = R[k] || { t: String(L.t).slice(0, 80), lo: String(L.lo || "").slice(0, 30), hi: String(L.hi || "").slice(0, 30), n: 0 }; e.n = Math.max(0, e.n + (L.d > 0 ? 1 : -1)); R[k] = e; const keys = Object.keys(R); if (keys.length > 600) keys.sort((a, b) => R[a].n - R[b].n).slice(0, keys.length - 600).forEach(x => delete R[x]); await this.state.storage.put("rank", R); } return new Response("ok"); }
+      const top = Object.values(R).filter(x => x.n > 0).sort((a, b) => b.n - a.n).slice(0, 15);
+      return new Response(JSON.stringify(top), { headers: { "content-type": "application/json", "access-control-allow-origin": "*" } });
+    }
     if (url.pathname === "/turma") { // banco de temas da turma (um objeto por nome de turma)
       if (req.method === "POST") { const list = await req.json(); await this.state.storage.put("list", Array.isArray(list) ? list.slice(0, 300) : []); return new Response("ok"); }
       return new Response(JSON.stringify((await this.state.storage.get("list")) || []), { headers: { "content-type": "application/json" } });
@@ -73,6 +79,7 @@ export class Room {
       if (a.t === "turmaDel") { if (pid !== S.hostPid || !S.turma) return; S.turma.list = S.turma.list.filter(x => x.t !== a.title); this.turmaSave(); changed = true; return; }
       let ok = false; try { ok = applyAction(S, a, pid, Date.now()); } catch (e) { ok = false; }
       if (ok && a.t === "custom" && S.turma && !S.turma.list.some(x => x.t.toLowerCase() === S.theme.t.toLowerCase())) { S.turma.list.push({ t: S.theme.t, lo: S.theme.lo, hi: S.theme.hi }); this.turmaSave(); }
+      if (ok && a.t === "like" && S.lastLike) { const L = S.lastLike; S.lastLike = null; this.env.ROOMS.get(this.env.ROOMS.idFromName("ranking:temas")).fetch(new Request("https://x/rank", { method: "POST", body: JSON.stringify(L) })).catch(() => { }); }
       if (ok) changed = true;
     });
     this.commit(); if (!changed) this.saveDirty = true;
@@ -108,6 +115,7 @@ export default {
   async fetch(req, env) {
     const u = new URL(req.url); const m = u.pathname.match(/^\/room\/([A-Za-z]{4})$/);
     if (m) return env.ROOMS.get(env.ROOMS.idFromName(m[1].toUpperCase())).fetch(req);
+    if (u.pathname === "/ranking") return env.ROOMS.get(env.ROOMS.idFromName("ranking:temas")).fetch(new Request("https://x/rank"));
     return new Response("Sintonia: servidor das salas no ar.", { headers: { "content-type": "text/plain; charset=utf-8", "access-control-allow-origin": "*" } });
   }
 };
