@@ -633,23 +633,25 @@ function ladderEnds(inner) { return `<div class="ladder"><div class="rail"><i></
 function orderView() {
   const co = coop(), list = co ? S.order : (S.priv[MYPID] || []);
   const mine = S.cards.filter(c => c.pid === MYPID);
-  const intro = co ? `Todo mundo mexe na mesma lista. O <b>maior</b> fica no topo e o <b>menor</b> na base. Conversem, discutam e, quando concordarem, todos confirmam.`
+  const lock = co && !isHost(), hostN = co ? (pl(S.hostPid) || {}).name || "o anfitrião" : "";
+  const intro = co ? (isHost() ? `Você é o anfitrião: <b>só você mexe na lista</b>. O <b>maior</b> fica no topo e o <b>menor</b> na base. Ouça o grupo no chat e, quando todos concordarem, todos confirmam.` : `Só <b>${esc(hostN)}</b> (anfitrião) mexe na lista, assim ninguém desfaz o que já estava certo. Diga no chat onde cada carta vai e confirme quando concordar.`)
     : `Monte <b>a sua</b> ordem das cartas dos outros, em segredo: o maior no topo, o menor na base. Pode conversar à vontade (e blefar).`;
-  const rows = list.map((id, i) => ({ id, i })).reverse().map(({ id, i }) => orderRow(id, i, list.length)).join("");
-  return themeBanner() + `<div class="tip"><span class="tipic">${ic("bolt")}</span><div>${intro} <span class="muted">Arraste pela alça, ou toque numa carta e depois no lugar para onde ela vai, ou use as setas.</span></div></div>
+  const rows = list.map((id, i) => ({ id, i })).reverse().map(({ id, i }) => orderRow(id, i, list.length, lock)).join("");
+  return themeBanner() + `<div class="tip"><span class="tipic">${ic("bolt")}</span><div>${intro} ${lock ? "" : `<span class="muted">Arraste pela alça, ou toque numa carta e depois no lugar para onde ela vai, ou use as setas.</span>`}</div></div>
     ${!co && mine.length ? `<div class="row ref"><span class="muted small">Sua referência:</span>${mine.map(c => `<span class="refc">${numCard(myVal(c), { cls: "xs" })}“${esc(c.ans)}”</span>`).join("")}</div>` : ""}
     ${ladderEnds(rows)}
     ${!co ? `<p class="muted small">${S.privDone || 0} jogadores montando. Cada ordem só aparece no fim.</p>` : ""}
     ${readyBtn(co ? "Confirmar a ordem do grupo" : "Minha ordem está pronta", co ? "Confirmado ✓ (se alguém mexer, desconfirma)" : undefined)}`;
 }
-function orderRow(id, i, n) {
-  const c = cardBy(id), mineC = c.pid === MYPID, sel = UI.sel === id, lm = S.lastMove && S.lastMove.id === id && now() - S.lastMove.t < 2500;
-  return `<div class="orow ${sel ? "sel" : ""} ${UI.sel && !sel ? "target" : ""} ${lm ? "moved" : ""} ${mineC ? "mine" : ""}" data-a="pick" data-k="${id}" data-i="${i}" data-drag="${id}" data-dk="ladder" style="--c:${pl(c.pid).color}">
-    <span class="grip" title="Arraste">${ic("grip")}</span><span class="pos num">${i + 1}º</span>${mineC && !hideMine() ? numCard(c.v, { cls: "xs" }) : cardBack("xs")}
+function orderRow(id, i, n, lock) {
+  const c = cardBy(id), mineC = c.pid === MYPID, sel = !lock && UI.sel === id, lm = S.lastMove && S.lastMove.id === id && now() - S.lastMove.t < 2500;
+  return `<div class="orow ${sel ? "sel" : ""} ${!lock && UI.sel && !sel ? "target" : ""} ${lm ? "moved" : ""} ${mineC ? "mine" : ""} ${lock ? "locked" : ""}" ${lock ? "" : `data-a="pick" data-k="${id}" data-i="${i}" data-drag="${id}" data-dk="ladder"`} style="--c:${pl(c.pid).color}">
+    ${lock ? "" : `<span class="grip" title="Arraste">${ic("grip")}</span>`}<span class="pos num">${i + 1}º</span>${mineC && !hideMine() ? numCard(c.v, { cls: "xs" }) : cardBack("xs")}
     <div class="otxt"><b>${esc(c.ans)}</b>${tag(c.pid)}</div>
-    <div class="arrows"><button class="btn sm ghost" data-a="mv" data-k="${id}" data-d="1" ${i === n - 1 ? "disabled" : ""} aria-label="Subir">▲</button><button class="btn sm ghost" data-a="mv" data-k="${id}" data-d="-1" ${i === 0 ? "disabled" : ""} aria-label="Descer">▼</button></div></div>`;
+    ${lock ? "" : `<div class="arrows"><button class="btn sm ghost" data-a="mv" data-k="${id}" data-d="1" ${i === n - 1 ? "disabled" : ""} aria-label="Subir">▲</button><button class="btn sm ghost" data-a="mv" data-k="${id}" data-d="-1" ${i === 0 ? "disabled" : ""} aria-label="Descer">▼</button></div>`}</div>`;
 }
 function moveTo(id, to) {
+  if (coop() && !isHost()) return;
   if (coop()) { act({ t: "move", id, to }); const L = S.order, i = L.indexOf(id); L.splice(i, 1); L.splice(to, 0, id); S.lastMove = { id, t: now() }; }
   else { const L = (S.priv[MYPID] || []).slice(), i = L.indexOf(id); L.splice(i, 1); L.splice(to, 0, id); S.priv[MYPID] = L; act({ t: "myorder", list: L }); }
   render();
@@ -1541,3 +1543,39 @@ const TUTO_CFG = {"key": "tuto1_sin", "name": "Sintonia", "anchor": "[data-a=\"r
   window.addEventListener("load", () => { mark(); setTimeout(() => { if (!LS.get(C.key) && home() && !/[?&]embed/.test(location.search)) open(); }, 900); });
 })();
 /* ==== TUTO END ==== */
+
+/* ==== TV START ==== */
+function TV_WATCH() {
+  if (!S || !S.players) return null; const pn = id => { const p = S.players.find(x => x.pid === id); return p ? { n: p.name, c: p.color } : { n: "?", c: "#888" }; };
+  const base = (S.code || "") + ":" + (S.tl ? S.tl.length : 0) + ":" + (S.startT || "");
+  if (S.phase === "final") {
+    if (isCoop(S)) return { key: "fin" + base + S.round, kick: "Fim de jogo", title: S.won ? "Sintonia total!" : "Acabaram as vidas", sub: S.won ? `A galera terminou com ${S.coop.lives} ${S.coop.lives === 1 ? "vida" : "vidas"} e ${S.coop.perfect} ${S.coop.perfect === 1 ? "rodada perfeita" : "rodadas perfeitas"}.` : `Foram ${S.round} rodadas. Bora tentar de novo?`, tone: S.won ? "" : "bad", confetti: S.won ? 140 : 0 };
+    const R = S.players.slice().sort((a, b) => (b.pts || 0) - (a.pts || 0)), w = R[0];
+    return w ? { key: "fin" + base + S.round, kick: "E quem tem mais sintonia é...", title: w.name, color: w.color, sub: `${w.pts || 0} pontos`, items: R.slice(1, 4).map((p, k) => ({ n: `${k + 2}º ${p.name}`, s: `${p.pts || 0} pts`, c: p.color })), confetti: 140 } : null;
+  }
+  if (revDone(S) && S.res && isCoop(S)) { const r = S.res; return { key: "rv" + base + S.round, kick: `Rodada ${S.round}`, title: r.perfect ? "Rodada perfeita!" : `${r.wrong.length} fora do lugar`, sub: r.perfect ? `+${r.bonus} ${r.bonus === 1 ? "vida" : "vidas"} pra galera` : `−${r.lost} ${r.lost === 1 ? "vida" : "vidas"}. Restam ${Math.max(0, S.coop.lives)}.`, tone: r.perfect ? "" : "bad", count: false, confetti: r.perfect ? 80 : 0 }; }
+  return null;
+}
+/* ==== REVELAÇÃO ESTILO TV: tela escura, suspense 3-2-1 e o resultado entrando grande ==== */
+(function () {
+  let el = null, shown = {}, busy = false, tmo = [];
+  try { shown = JSON.parse(sessionStorage.getItem("tv_seen") || "{}"); } catch (e) { }
+  const e2 = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const clear = () => { tmo.forEach(clearTimeout); tmo = []; };
+  function close() { clear(); if (el) { el.classList.add("out"); const x = el; setTimeout(() => x.remove(), 350); el = null; } busy = false; }
+  function show(D) {
+    busy = true; clear(); if (el) el.remove();
+    el = document.createElement("div"); el.className = "tvr " + (D.tone || ""); el.style.setProperty("--tc", D.color || "#f7c948");
+    const items = (D.items || []).map((it, k) => `<div class="tvi" style="--ic:${it.c || "#fff"};--d:${k}"><span class="tvi-in"><i></i><b>${e2(it.n)}</b>${it.s ? `<small>${e2(it.s)}</small>` : ""}</span></div>`).join("");
+    el.innerHTML = `<div class="tv-spot"></div><div class="tv-bars"><i></i><i></i></div><div class="tv-box"><span class="tv-kick">${e2(D.kick || "")}</span><div class="tv-count"><span>3</span></div><h2 class="tv-title">${e2(D.title)}</h2>${D.sub ? `<p class="tv-sub">${e2(D.sub)}</p>` : ""}${items ? `<div class="tv-items">${items}</div>` : ""}<button class="tv-x" type="button">toque para fechar</button></div>`;
+    document.body.appendChild(el);
+    el.addEventListener("click", close);
+    const cnt = el.querySelector(".tv-count span"), noCount = D.count === false;
+    const go = () => { el && el.classList.add("show"); try { if (typeof SFX !== "undefined") { if (D.tone === "bad" && SFX.bad) SFX.bad(); else if (SFX.win) SFX.win(); } } catch (e) { } if (typeof confetti === "function" && D.confetti) try { confetti(D.confetti); } catch (e) { } };
+    if (noCount) go(); else { [3, 2, 1].forEach((n, k) => tmo.push(setTimeout(() => { if (!el) return; cnt.textContent = n; cnt.parentNode.classList.remove("pop"); void cnt.offsetWidth; cnt.parentNode.classList.add("pop"); try { if (typeof SFX !== "undefined" && SFX.tick) SFX.tick(); } catch (e) { } }, k * 650))); tmo.push(setTimeout(go, 1950)); }
+    tmo.push(setTimeout(close, (noCount ? 0 : 1950) + 3800 + (D.items || []).length * 650));
+  }
+  window.tvShow = show;
+  setInterval(() => { if (busy || typeof TV_WATCH !== "function") return; let D = null; try { D = TV_WATCH(); } catch (e) { D = null; } if (!D || !D.key || shown[D.key]) return; shown[D.key] = 1; try { sessionStorage.setItem("tv_seen", JSON.stringify(shown)); } catch (e) { } show(D); }, 500);
+})();
+/* ==== TV END ==== */

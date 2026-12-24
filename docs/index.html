@@ -770,7 +770,7 @@ details.missions>summary::after{content:"▾";margin-left:auto;color:var(--muted
 @media (prefers-reduced-motion:reduce){.tf-rot{animation-duration:30s}.suspense{display:none}}
 /* cartas que viram de verdade + brilho holográfico nas raras */
 .gcard,.rv .tc4,.cwrap>.tc4{animation:flip3d .8s cubic-bezier(.2,.75,.25,1) both!important;transform-origin:50% 50%;will-change:transform}
-@keyframes flip3d{0%{transform:perspective(1000px) rotateY(180deg) translateY(30px) scale(.82);filter:brightness(.2) saturate(.2);box-shadow:0 4px 8px rgba(0,0,0,.3)}49%{filter:brightness(.2) saturate(.2)}50%{filter:none}75%{transform:perspective(1000px) rotateY(-12deg) translateY(-6px) scale(1.04)}100%{transform:perspective(1000px) rotateY(0) scale(1);box-shadow:0 28px 60px rgba(0,0,0,.55)}}
+@keyframes flip3d{0%{transform:perspective(1000px) rotateY(180deg) translateY(30px) scale(.82);filter:brightness(0) saturate(0);box-shadow:0 4px 8px rgba(0,0,0,.3)}49%{filter:brightness(0) saturate(0)}50%{filter:none}75%{transform:perspective(1000px) rotateY(-12deg) translateY(-6px) scale(1.04)}100%{transform:perspective(1000px) rotateY(0) scale(1);box-shadow:0 28px 60px rgba(0,0,0,.55)}}
 .tc4 .holo{position:absolute;inset:0;z-index:5;pointer-events:none;border-radius:inherit;mix-blend-mode:color-dodge;opacity:.5;background:linear-gradient(115deg,transparent 20%,rgba(255,0,170,.55) 35%,rgba(0,229,255,.55) 45%,rgba(255,240,0,.55) 55%,transparent 70%);background-size:250% 250%;animation:holo 3.2s ease-in-out infinite}
 .tc4 .holo:after{content:"";position:absolute;inset:0;border-radius:inherit;background:repeating-linear-gradient(45deg,rgba(255,255,255,.08) 0 2px,transparent 2px 6px);mix-blend-mode:overlay}
 @keyframes holo{0%{background-position:100% 100%}50%{background-position:0 0}100%{background-position:100% 100%}}
@@ -873,6 +873,43 @@ details.missions>summary::after{content:"▾";margin-left:auto;color:var(--muted
 .tuto-b.ghost{background:rgba(255,255,255,.07);color:#dfe4ee}
 .tuto-b.main{background:var(--ta);color:#0b0d12;box-shadow:0 8px 22px color-mix(in srgb,var(--ta) 35%,transparent)}
 /* ==== TUTO END ==== */
+
+/* ==== TV START ==== */
+/* ==== revelação estilo TV ==== */
+.tvr{position:fixed;inset:0;z-index:9998;display:grid;place-items:center;background:radial-gradient(60% 50% at 50% 45%,rgba(20,24,36,.9),rgba(2,3,7,.98));color:#fff;cursor:pointer;animation:tvin .35s ease-out;font-family:inherit;padding:16px}
+.tvr.out{animation:tvout .35s ease-in forwards}
+@keyframes tvin{from{opacity:0}to{opacity:1}}@keyframes tvout{to{opacity:0}}
+.tv-spot{position:absolute;inset:0;background:conic-gradient(from 200deg at 50% -10%,transparent 0 40deg,color-mix(in srgb,var(--tc) 22%,transparent) 50deg,transparent 60deg 300deg,color-mix(in srgb,var(--tc) 18%,transparent) 310deg,transparent 320deg);animation:tvspot 6s linear infinite;pointer-events:none;opacity:.7}
+@keyframes tvspot{50%{transform:scaleX(1.25)}}
+.tv-bars i{position:absolute;left:0;right:0;height:9vh;background:#000}.tv-bars i:first-child{top:0}.tv-bars i:last-child{bottom:0}
+.tv-box{position:relative;text-align:center;max-width:min(760px,94vw);display:grid;justify-items:center;gap:10px}
+.tv-kick{font:900 13px var(--body,Arial);letter-spacing:.32em;text-transform:uppercase;color:var(--tc);padding:6px 14px;border:1.5px solid color-mix(in srgb,var(--tc) 60%,transparent);border-radius:99px;background:rgba(0,0,0,.35)}
+.tv-count{font:900 clamp(90px,24vw,190px)/1 var(--display,Impact,sans-serif);color:#fff;text-shadow:0 0 40px color-mix(in srgb,var(--tc) 70%,transparent);height:1em;display:grid;place-items:center}
+.tv-count.pop span{animation:tvpop .6s cubic-bezier(.2,1.6,.4,1)}
+@keyframes tvpop{from{transform:scale(2.2);opacity:0}to{transform:scale(1);opacity:1}}
+.tv-title,.tv-sub,.tv-items,.tv-x{display:none}
+.tvr.show .tv-count{display:none}
+.tvr.show .tv-title{display:block;margin:0;font:900 clamp(34px,8vw,76px)/1.02 var(--display,Impact,sans-serif);text-transform:uppercase;letter-spacing:.01em;color:#fff;text-shadow:0 0 30px color-mix(in srgb,var(--tc) 65%,transparent),0 6px 0 rgba(0,0,0,.5);animation:tvzoom .7s cubic-bezier(.2,1.4,.4,1)}
+.tvr.bad.show .tv-title{text-shadow:0 0 30px rgba(255,74,61,.7),0 6px 0 rgba(0,0,0,.5)}
+@keyframes tvzoom{from{transform:scale(.4) rotate(-4deg);opacity:0;filter:blur(8px)}to{transform:none;opacity:1;filter:none}}
+.tvr.show .tv-sub{display:block;margin:0;font-size:clamp(15px,3.6vw,20px);color:#d5dbea;max-width:52ch;animation:tvup .6s .25s both}
+@keyframes tvup{from{transform:translateY(14px);opacity:0}to{transform:none;opacity:1}}
+.tvr.show .tv-items{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:8px;perspective:800px}
+.tvi{animation:tvflip .6s calc(.6s + var(--d) * .65s) both}
+@keyframes tvflip{from{transform:rotateY(90deg);opacity:0}to{transform:none;opacity:1}}
+.tvi-in{display:inline-flex;align-items:center;gap:9px;padding:10px 16px;border-radius:14px;background:rgba(255,255,255,.08);border:2px solid var(--ic);box-shadow:0 0 24px color-mix(in srgb,var(--ic) 35%,transparent)}
+.tvi-in i{width:14px;height:14px;border-radius:4px;background:var(--ic)}.tvi-in b{font-size:20px}.tvi-in small{color:#b9c2d6;font-size:13px}
+.tvr.show .tv-x{display:block;margin-top:14px;background:none;border:0;color:#8b95ab;font:inherit;font-size:13px;letter-spacing:.06em;cursor:pointer}
+/* ==== TV END ==== */
+/* TVL-CONTRASTE START · placa de gol e replay legíveis com qualquer cor de time (escura ou clara) */
+.tvl-tag{color:#fff!important;text-shadow:0 1px 0 rgba(0,0,0,.55),0 0 8px rgba(0,0,0,.35)}
+.tvl-min{color:#fff!important;box-shadow:inset 3px 0 0 var(--c)}
+.tvr-sub{color:#fff!important;text-shadow:0 1px 2px rgba(0,0,0,.6);border-top:3px solid var(--c)}
+/* painel da camisa é sempre escuro: número e rótulo claros também no modo claro */
+html.light .kg-num .kg-in{background:rgba(0,0,0,.4)!important;color:#fff!important;-webkit-text-fill-color:#fff!important;border-color:rgba(255,255,255,.25)!important}
+html.light div.kg-num:not(#z):not(#y),html.light div.kg-num>span:not(#z):not(#y),html.light div.kg-num b:not(#z):not(#y){color:#e9e4ee!important;opacity:.85}
+html.light .kg-num button{color:#fff!important;background:rgba(255,255,255,.1)!important;border-color:rgba(255,255,255,.2)!important}
+/* TVL-CONTRASTE END */
 
 /* ===== Sintonia: peças próprias (por cima da base do Prancheta FC, tema eSports) ===== */
 :root,[data-theme=neon]{--gold:#00e5ff;--gold-ink:#04020a;--mag:#ff2bd6;--cy:#00e5ff}
@@ -1856,6 +1893,38 @@ html.light #app .board .tagw,html.light #app .prow .pinfo{--ink:#2a241d}
 @media (max-width:760px){body:has(#vezbar) main{padding-bottom:90px!important}}
 
 /* ==== /KIT3 ==== */
+.orow.locked{cursor:default;grid-template-columns:auto auto minmax(0,1fr)}
+/* MODEFIX START · textos legíveis nos dois modos */
+/* cronômetro da fase: no modo claro ele fica sobre fundo claro, então usa a cor do texto */
+html.light .clock:not(.dmtime .clock):not(.board .clock){--ink:inherit!important;--muted:inherit!important;color:var(--ink)!important}
+html.light .clock.hot{color:var(--red,#d62839)!important}
+/* etiqueta com nome do jogador: fundo claro no modo claro, então texto escuro (mesmo sobre o tabuleiro escuro) */
+html.light .tagw:not(#z):not(#y),html.light .tagw:not(#z):not(#y) *{color:#22201c!important}
+html.light .tagw:not(#z):not(#y){background:rgba(255,255,255,.82)!important}
+/* MODEFIX END */
+/* SHOWTH START · viradas de tela no estilo deste jogo (cores fixas: valem no modo claro e no escuro) */
+body .vin .vstripe{background:linear-gradient(90deg,#00e5ff,#7b5cff 50%,#ff4fd8)!important;box-shadow:0 0 50px rgba(123,92,255,.7)}
+body .vin .vtxt{}
+body .vin .vtxt b{font-family:'Righteous',sans-serif!important;font-weight:400!important;text-transform:none!important;color:#ffffff!important;text-shadow:0 0 18px rgba(0,229,255,.8),0 0 40px rgba(255,79,216,.55)!important}
+body .vin .vtxt small{font-family:'Righteous',sans-serif!important;font-weight:400!important;color:#00e5ff!important;letter-spacing:.12em}
+body .cdown{background:radial-gradient(60% 60% at 50% 45%,#2a1150,#12062a 70%,#08021a)!important}
+body .cdown b{font-family:'Righteous',sans-serif!important;font-weight:400!important;color:#ffffff!important;text-shadow:0 0 18px rgba(0,229,255,.8),0 0 40px rgba(255,79,216,.55)!important}
+body .cdown b.go{color:#00e5ff!important}
+body .suspense .sp-dots i{background:#ff4fd8!important;box-shadow:none!important}
+body .vinheta{background:radial-gradient(60% 60% at 50% 45%,#2a1150,#12062a 70%,#08021a)!important}
+body .vinheta::before{background:repeating-conic-gradient(from 0deg,rgba(255,79,216,.06) 0 8deg,transparent 8deg 20deg)!important}
+body .vinheta .vin-k{font-family:'Righteous',sans-serif!important;font-weight:400!important;background:transparent!important;color:#ff4fd8!important;border:2px solid #ff4fd8;border-radius:999px;box-shadow:0 0 16px rgba(255,79,216,.6);transform:none}
+body .vinheta .vin-n{font-family:'Righteous',sans-serif!important;font-weight:400!important;text-transform:none!important;color:#ffffff!important;text-shadow:0 0 16px #00e5ff,0 0 38px #ff4fd8!important}
+body .vinheta .vin-r{color:#cdbff0!important}
+body .vinheta .vin-tap{color:#cdbff0!important}
+body .tvr{background:radial-gradient(60% 60% at 50% 45%,#2a1150,#12062a 70%,#08021a)!important;color:#ffffff!important}
+body .tvr .tv-kick{font-family:'Righteous',sans-serif!important;font-weight:400!important;background:transparent!important;color:#ff4fd8!important;border:2px solid #ff4fd8;border-radius:999px;box-shadow:0 0 16px rgba(255,79,216,.6);transform:none}
+body .tvr .tv-title,body .tvr.show .tv-title{font-family:'Righteous',sans-serif!important;font-weight:400!important;text-transform:none!important;color:#ffffff!important;text-shadow:0 0 16px #00e5ff,0 0 38px #ff4fd8!important}
+body .tvr .tv-count span{font-family:'Righteous',sans-serif!important;color:#ffffff!important;text-shadow:0 0 18px rgba(0,229,255,.8),0 0 40px rgba(255,79,216,.55)!important}
+body .tvr .tv-sub,body .tvr.show .tv-sub{color:#cdbff0!important}
+body .tvr .tv-x,body .tvr.show .tv-x{color:#cdbff0!important}
+body .tvr .tv-bars i{background:rgba(0,0,0,.45)!important;border-color:#00e5ff!important;box-shadow:none!important}
+/* SHOWTH END */
 </style></head><body data-theme="neon">
 <div id="app"><div class="boot"><div><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><defs><filter id="fxsinf" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur in="SourceGraphic" stdDeviation="7" result="b1"/><feGaussianBlur in="SourceGraphic" stdDeviation="2" result="b2"/><feMerge><feMergeNode in="b1"/><feMergeNode in="b2"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><g filter="url(#fxsinf)"><defs><filter id="isin_glw" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><rect x="4" y="4" width="112" height="112" rx="26" fill="#1a0d33"/><rect x="4" y="4" width="112" height="112" rx="26" fill="none" stroke="#ff4fd8" stroke-width="5"/><path d="M28.0 72.0 L16.0 72.0" stroke="hsl(310,100%,66%)" stroke-width="5" stroke-linecap="round" filter="url(#isin_glw)"/><path d="M30.4 59.8 L19.3 55.2" stroke="hsl(294,100%,66%)" stroke-width="5" stroke-linecap="round" filter="url(#isin_glw)"/><path d="M37.4 49.4 L28.9 40.9" stroke="hsl(278,100%,66%)" stroke-width="5" stroke-linecap="round" filter="url(#isin_glw)"/><path d="M47.8 42.4 L43.2 31.3" stroke="hsl(262,100%,66%)" stroke-width="5" stroke-linecap="round" filter="url(#isin_glw)"/><path d="M60.0 40.0 L60.0 28.0" stroke="hsl(246,100%,66%)" stroke-width="5" stroke-linecap="round" filter="url(#isin_glw)"/><path d="M72.2 42.4 L76.8 31.3" stroke="hsl(230,100%,66%)" stroke-width="5" stroke-linecap="round" filter="url(#isin_glw)"/><path d="M82.6 49.4 L91.1 40.9" stroke="hsl(214,100%,66%)" stroke-width="5" stroke-linecap="round" filter="url(#isin_glw)"/><path d="M89.6 59.8 L100.7 55.2" stroke="hsl(198,100%,66%)" stroke-width="5" stroke-linecap="round" filter="url(#isin_glw)"/><path d="M92.0 72.0 L104.0 72.0" stroke="hsl(182,100%,66%)" stroke-width="5" stroke-linecap="round" filter="url(#isin_glw)"/><path d="M60 72 L77.6 47.7" stroke="#ffffff" stroke-width="5" stroke-linecap="round" filter="url(#isin_glw)"/><circle cx="60" cy="72" r="7" fill="#ffffff"/><path d="M24 96 q9 -11 18 0 t18 0 t18 0 t18 0" fill="none" stroke="#00e5ff" stroke-width="4" stroke-linecap="round" filter="url(#isin_glw)"/></g></svg><b>SIN<i>TONIA</i></b><div class="bar"><i></i></div><small>Sintonizando...</small></div></div></div><div id="toast" class="toast" role="status"></div>
 <script src="config.js"></script>
@@ -3141,23 +3210,25 @@ function ladderEnds(inner) { return `<div class="ladder"><div class="rail"><i></
 function orderView() {
   const co = coop(), list = co ? S.order : (S.priv[MYPID] || []);
   const mine = S.cards.filter(c => c.pid === MYPID);
-  const intro = co ? `Todo mundo mexe na mesma lista. O <b>maior</b> fica no topo e o <b>menor</b> na base. Conversem, discutam e, quando concordarem, todos confirmam.`
+  const lock = co && !isHost(), hostN = co ? (pl(S.hostPid) || {}).name || "o anfitrião" : "";
+  const intro = co ? (isHost() ? `Você é o anfitrião: <b>só você mexe na lista</b>. O <b>maior</b> fica no topo e o <b>menor</b> na base. Ouça o grupo no chat e, quando todos concordarem, todos confirmam.` : `Só <b>${esc(hostN)}</b> (anfitrião) mexe na lista, assim ninguém desfaz o que já estava certo. Diga no chat onde cada carta vai e confirme quando concordar.`)
     : `Monte <b>a sua</b> ordem das cartas dos outros, em segredo: o maior no topo, o menor na base. Pode conversar à vontade (e blefar).`;
-  const rows = list.map((id, i) => ({ id, i })).reverse().map(({ id, i }) => orderRow(id, i, list.length)).join("");
-  return themeBanner() + `<div class="tip"><span class="tipic">${ic("bolt")}</span><div>${intro} <span class="muted">Arraste pela alça, ou toque numa carta e depois no lugar para onde ela vai, ou use as setas.</span></div></div>
+  const rows = list.map((id, i) => ({ id, i })).reverse().map(({ id, i }) => orderRow(id, i, list.length, lock)).join("");
+  return themeBanner() + `<div class="tip"><span class="tipic">${ic("bolt")}</span><div>${intro} ${lock ? "" : `<span class="muted">Arraste pela alça, ou toque numa carta e depois no lugar para onde ela vai, ou use as setas.</span>`}</div></div>
     ${!co && mine.length ? `<div class="row ref"><span class="muted small">Sua referência:</span>${mine.map(c => `<span class="refc">${numCard(myVal(c), { cls: "xs" })}“${esc(c.ans)}”</span>`).join("")}</div>` : ""}
     ${ladderEnds(rows)}
     ${!co ? `<p class="muted small">${S.privDone || 0} jogadores montando. Cada ordem só aparece no fim.</p>` : ""}
     ${readyBtn(co ? "Confirmar a ordem do grupo" : "Minha ordem está pronta", co ? "Confirmado ✓ (se alguém mexer, desconfirma)" : undefined)}`;
 }
-function orderRow(id, i, n) {
-  const c = cardBy(id), mineC = c.pid === MYPID, sel = UI.sel === id, lm = S.lastMove && S.lastMove.id === id && now() - S.lastMove.t < 2500;
-  return `<div class="orow ${sel ? "sel" : ""} ${UI.sel && !sel ? "target" : ""} ${lm ? "moved" : ""} ${mineC ? "mine" : ""}" data-a="pick" data-k="${id}" data-i="${i}" data-drag="${id}" data-dk="ladder" style="--c:${pl(c.pid).color}">
-    <span class="grip" title="Arraste">${ic("grip")}</span><span class="pos num">${i + 1}º</span>${mineC && !hideMine() ? numCard(c.v, { cls: "xs" }) : cardBack("xs")}
+function orderRow(id, i, n, lock) {
+  const c = cardBy(id), mineC = c.pid === MYPID, sel = !lock && UI.sel === id, lm = S.lastMove && S.lastMove.id === id && now() - S.lastMove.t < 2500;
+  return `<div class="orow ${sel ? "sel" : ""} ${!lock && UI.sel && !sel ? "target" : ""} ${lm ? "moved" : ""} ${mineC ? "mine" : ""} ${lock ? "locked" : ""}" ${lock ? "" : `data-a="pick" data-k="${id}" data-i="${i}" data-drag="${id}" data-dk="ladder"`} style="--c:${pl(c.pid).color}">
+    ${lock ? "" : `<span class="grip" title="Arraste">${ic("grip")}</span>`}<span class="pos num">${i + 1}º</span>${mineC && !hideMine() ? numCard(c.v, { cls: "xs" }) : cardBack("xs")}
     <div class="otxt"><b>${esc(c.ans)}</b>${tag(c.pid)}</div>
-    <div class="arrows"><button class="btn sm ghost" data-a="mv" data-k="${id}" data-d="1" ${i === n - 1 ? "disabled" : ""} aria-label="Subir">▲</button><button class="btn sm ghost" data-a="mv" data-k="${id}" data-d="-1" ${i === 0 ? "disabled" : ""} aria-label="Descer">▼</button></div></div>`;
+    ${lock ? "" : `<div class="arrows"><button class="btn sm ghost" data-a="mv" data-k="${id}" data-d="1" ${i === n - 1 ? "disabled" : ""} aria-label="Subir">▲</button><button class="btn sm ghost" data-a="mv" data-k="${id}" data-d="-1" ${i === 0 ? "disabled" : ""} aria-label="Descer">▼</button></div>`}</div>`;
 }
 function moveTo(id, to) {
+  if (coop() && !isHost()) return;
   if (coop()) { act({ t: "move", id, to }); const L = S.order, i = L.indexOf(id); L.splice(i, 1); L.splice(to, 0, id); S.lastMove = { id, t: now() }; }
   else { const L = (S.priv[MYPID] || []).slice(), i = L.indexOf(id); L.splice(i, 1); L.splice(to, 0, id); S.priv[MYPID] = L; act({ t: "myorder", list: L }); }
   render();
@@ -4049,5 +4120,41 @@ const TUTO_CFG = {"key": "tuto1_sin", "name": "Sintonia", "anchor": "[data-a=\"r
   window.addEventListener("load", () => { mark(); setTimeout(() => { if (!LS.get(C.key) && home() && !/[?&]embed/.test(location.search)) open(); }, 900); });
 })();
 /* ==== TUTO END ==== */
+
+/* ==== TV START ==== */
+function TV_WATCH() {
+  if (!S || !S.players) return null; const pn = id => { const p = S.players.find(x => x.pid === id); return p ? { n: p.name, c: p.color } : { n: "?", c: "#888" }; };
+  const base = (S.code || "") + ":" + (S.tl ? S.tl.length : 0) + ":" + (S.startT || "");
+  if (S.phase === "final") {
+    if (isCoop(S)) return { key: "fin" + base + S.round, kick: "Fim de jogo", title: S.won ? "Sintonia total!" : "Acabaram as vidas", sub: S.won ? `A galera terminou com ${S.coop.lives} ${S.coop.lives === 1 ? "vida" : "vidas"} e ${S.coop.perfect} ${S.coop.perfect === 1 ? "rodada perfeita" : "rodadas perfeitas"}.` : `Foram ${S.round} rodadas. Bora tentar de novo?`, tone: S.won ? "" : "bad", confetti: S.won ? 140 : 0 };
+    const R = S.players.slice().sort((a, b) => (b.pts || 0) - (a.pts || 0)), w = R[0];
+    return w ? { key: "fin" + base + S.round, kick: "E quem tem mais sintonia é...", title: w.name, color: w.color, sub: `${w.pts || 0} pontos`, items: R.slice(1, 4).map((p, k) => ({ n: `${k + 2}º ${p.name}`, s: `${p.pts || 0} pts`, c: p.color })), confetti: 140 } : null;
+  }
+  if (revDone(S) && S.res && isCoop(S)) { const r = S.res; return { key: "rv" + base + S.round, kick: `Rodada ${S.round}`, title: r.perfect ? "Rodada perfeita!" : `${r.wrong.length} fora do lugar`, sub: r.perfect ? `+${r.bonus} ${r.bonus === 1 ? "vida" : "vidas"} pra galera` : `−${r.lost} ${r.lost === 1 ? "vida" : "vidas"}. Restam ${Math.max(0, S.coop.lives)}.`, tone: r.perfect ? "" : "bad", count: false, confetti: r.perfect ? 80 : 0 }; }
+  return null;
+}
+/* ==== REVELAÇÃO ESTILO TV: tela escura, suspense 3-2-1 e o resultado entrando grande ==== */
+(function () {
+  let el = null, shown = {}, busy = false, tmo = [];
+  try { shown = JSON.parse(sessionStorage.getItem("tv_seen") || "{}"); } catch (e) { }
+  const e2 = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const clear = () => { tmo.forEach(clearTimeout); tmo = []; };
+  function close() { clear(); if (el) { el.classList.add("out"); const x = el; setTimeout(() => x.remove(), 350); el = null; } busy = false; }
+  function show(D) {
+    busy = true; clear(); if (el) el.remove();
+    el = document.createElement("div"); el.className = "tvr " + (D.tone || ""); el.style.setProperty("--tc", D.color || "#f7c948");
+    const items = (D.items || []).map((it, k) => `<div class="tvi" style="--ic:${it.c || "#fff"};--d:${k}"><span class="tvi-in"><i></i><b>${e2(it.n)}</b>${it.s ? `<small>${e2(it.s)}</small>` : ""}</span></div>`).join("");
+    el.innerHTML = `<div class="tv-spot"></div><div class="tv-bars"><i></i><i></i></div><div class="tv-box"><span class="tv-kick">${e2(D.kick || "")}</span><div class="tv-count"><span>3</span></div><h2 class="tv-title">${e2(D.title)}</h2>${D.sub ? `<p class="tv-sub">${e2(D.sub)}</p>` : ""}${items ? `<div class="tv-items">${items}</div>` : ""}<button class="tv-x" type="button">toque para fechar</button></div>`;
+    document.body.appendChild(el);
+    el.addEventListener("click", close);
+    const cnt = el.querySelector(".tv-count span"), noCount = D.count === false;
+    const go = () => { el && el.classList.add("show"); try { if (typeof SFX !== "undefined") { if (D.tone === "bad" && SFX.bad) SFX.bad(); else if (SFX.win) SFX.win(); } } catch (e) { } if (typeof confetti === "function" && D.confetti) try { confetti(D.confetti); } catch (e) { } };
+    if (noCount) go(); else { [3, 2, 1].forEach((n, k) => tmo.push(setTimeout(() => { if (!el) return; cnt.textContent = n; cnt.parentNode.classList.remove("pop"); void cnt.offsetWidth; cnt.parentNode.classList.add("pop"); try { if (typeof SFX !== "undefined" && SFX.tick) SFX.tick(); } catch (e) { } }, k * 650))); tmo.push(setTimeout(go, 1950)); }
+    tmo.push(setTimeout(close, (noCount ? 0 : 1950) + 3800 + (D.items || []).length * 650));
+  }
+  window.tvShow = show;
+  setInterval(() => { if (busy || typeof TV_WATCH !== "function") return; let D = null; try { D = TV_WATCH(); } catch (e) { D = null; } if (!D || !D.key || shown[D.key]) return; shown[D.key] = 1; try { sessionStorage.setItem("tv_seen", JSON.stringify(shown)); } catch (e) { } show(D); }, 500);
+})();
+/* ==== TV END ==== */
 
 </script></body></html>

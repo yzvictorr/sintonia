@@ -16,7 +16,7 @@ function game(mode, play, n, cards) {
       if (mode === "escala") { const vs = S.cards.map(c => c.v); ok(new Set(vs).size === vs.length, "número repetido"); }
       S.cards.forEach(c => h({ t: "ans", id: c.id, txt: "resp " + c.v }, c.pid));
     } else if (S.phase === "order") {
-      if (play === "coop") { const s = S.cards.slice().sort((a, b) => a.v - b.v); if (S.round % 2) s.forEach((c, i) => h({ t: "move", id: c.id, to: i }, "p1")); }
+      if (play === "coop") { const s = S.cards.slice().sort((a, b) => a.v - b.v); ok(!h({ t: "move", id: s[0].id, to: 1 }, "p1"), "quem não é anfitrião mexeu na ordem do grupo"); if (S.round % 2) s.forEach((c, i) => h({ t: "move", id: c.id, to: i }, S.hostPid)); }
       else S.players.forEach(p => { const L = S.priv[p.pid].slice().sort((a, b) => S.cards.find(c => c.id === a).v - S.cards.find(c => c.id === b).v); h({ t: "myorder", list: L }, p.pid); });
       S.players.forEach(p => h({ t: "ready", v: 1 }, p.pid));
     } else if (S.phase === "tplace") {

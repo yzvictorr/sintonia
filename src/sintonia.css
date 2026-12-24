@@ -980,3 +980,35 @@ html.light #app .board .tagw,html.light #app .prow .pinfo{--ink:#2a241d}
 @media (max-width:760px){body:has(#vezbar) main{padding-bottom:90px!important}}
 
 /* ==== /KIT3 ==== */
+.orow.locked{cursor:default;grid-template-columns:auto auto minmax(0,1fr)}
+/* MODEFIX START · textos legíveis nos dois modos */
+/* cronômetro da fase: no modo claro ele fica sobre fundo claro, então usa a cor do texto */
+html.light .clock:not(.dmtime .clock):not(.board .clock){--ink:inherit!important;--muted:inherit!important;color:var(--ink)!important}
+html.light .clock.hot{color:var(--red,#d62839)!important}
+/* etiqueta com nome do jogador: fundo claro no modo claro, então texto escuro (mesmo sobre o tabuleiro escuro) */
+html.light .tagw:not(#z):not(#y),html.light .tagw:not(#z):not(#y) *{color:#22201c!important}
+html.light .tagw:not(#z):not(#y){background:rgba(255,255,255,.82)!important}
+/* MODEFIX END */
+/* SHOWTH START · viradas de tela no estilo deste jogo (cores fixas: valem no modo claro e no escuro) */
+body .vin .vstripe{background:linear-gradient(90deg,#00e5ff,#7b5cff 50%,#ff4fd8)!important;box-shadow:0 0 50px rgba(123,92,255,.7)}
+body .vin .vtxt{}
+body .vin .vtxt b{font-family:'Righteous',sans-serif!important;font-weight:400!important;text-transform:none!important;color:#ffffff!important;text-shadow:0 0 18px rgba(0,229,255,.8),0 0 40px rgba(255,79,216,.55)!important}
+body .vin .vtxt small{font-family:'Righteous',sans-serif!important;font-weight:400!important;color:#00e5ff!important;letter-spacing:.12em}
+body .cdown{background:radial-gradient(60% 60% at 50% 45%,#2a1150,#12062a 70%,#08021a)!important}
+body .cdown b{font-family:'Righteous',sans-serif!important;font-weight:400!important;color:#ffffff!important;text-shadow:0 0 18px rgba(0,229,255,.8),0 0 40px rgba(255,79,216,.55)!important}
+body .cdown b.go{color:#00e5ff!important}
+body .suspense .sp-dots i{background:#ff4fd8!important;box-shadow:none!important}
+body .vinheta{background:radial-gradient(60% 60% at 50% 45%,#2a1150,#12062a 70%,#08021a)!important}
+body .vinheta::before{background:repeating-conic-gradient(from 0deg,rgba(255,79,216,.06) 0 8deg,transparent 8deg 20deg)!important}
+body .vinheta .vin-k{font-family:'Righteous',sans-serif!important;font-weight:400!important;background:transparent!important;color:#ff4fd8!important;border:2px solid #ff4fd8;border-radius:999px;box-shadow:0 0 16px rgba(255,79,216,.6);transform:none}
+body .vinheta .vin-n{font-family:'Righteous',sans-serif!important;font-weight:400!important;text-transform:none!important;color:#ffffff!important;text-shadow:0 0 16px #00e5ff,0 0 38px #ff4fd8!important}
+body .vinheta .vin-r{color:#cdbff0!important}
+body .vinheta .vin-tap{color:#cdbff0!important}
+body .tvr{background:radial-gradient(60% 60% at 50% 45%,#2a1150,#12062a 70%,#08021a)!important;color:#ffffff!important}
+body .tvr .tv-kick{font-family:'Righteous',sans-serif!important;font-weight:400!important;background:transparent!important;color:#ff4fd8!important;border:2px solid #ff4fd8;border-radius:999px;box-shadow:0 0 16px rgba(255,79,216,.6);transform:none}
+body .tvr .tv-title,body .tvr.show .tv-title{font-family:'Righteous',sans-serif!important;font-weight:400!important;text-transform:none!important;color:#ffffff!important;text-shadow:0 0 16px #00e5ff,0 0 38px #ff4fd8!important}
+body .tvr .tv-count span{font-family:'Righteous',sans-serif!important;color:#ffffff!important;text-shadow:0 0 18px rgba(0,229,255,.8),0 0 40px rgba(255,79,216,.55)!important}
+body .tvr .tv-sub,body .tvr.show .tv-sub{color:#cdbff0!important}
+body .tvr .tv-x,body .tvr.show .tv-x{color:#cdbff0!important}
+body .tvr .tv-bars i{background:rgba(0,0,0,.45)!important;border-color:#00e5ff!important;box-shadow:none!important}
+/* SHOWTH END */

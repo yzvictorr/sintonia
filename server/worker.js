@@ -941,7 +941,7 @@ function applyAction(S, a, pid, t) {
       S.cards.forEach(c => c.ans = ""); S.dl = tmr(S, "tAns") ? t + tmr(S, "tAns") * 1000 : 0; addLog(S, `Tema do anfitrião: ${tt}`); return true;
     }
     case "move": {
-      if (S.phase !== "order" || !isCoop(S) || !me) return false;
+      if (S.phase !== "order" || !isCoop(S) || !me || !host) return false; // em grupo só o anfitrião mexe na lista (os outros opinam no chat)
       const i = S.order.indexOf(a.id); if (i < 0) return false; const to = clamp(+a.to, 0, S.order.length - 1);
       S.order.splice(i, 1); S.order.splice(to, 0, a.id); S.players.forEach(p => p.ready = false); S.lastMove = { pid, id: a.id, t }; return true;
     }
