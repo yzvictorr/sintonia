@@ -650,8 +650,8 @@ if (false) module.exports = { CATS, ALL_THEMES };
    cada jogador recebe view(S, pid), sem os números e tiers secretos dos outros. */
 
 const TIERS = ["S", "A", "B", "C", "D", "F"];
-const COLORS = ["#00e5ff", "#ff2bd6", "#f7c948", "#19c37d", "#ff7a45", "#a98bff", "#ff4d61", "#3fa9f5", "#c6f432", "#ff9ecb", "#2fe0c0", "#ffd24a", "#8b9dff", "#ff6b9e", "#7ee787", "#ffb86b"];
-const MAX_PLAYERS = 16;
+const COLORS = ["#00e5ff", "#ff2bd6", "#f7c948", "#19c37d", "#ff7a45", "#a98bff", "#ff4d61", "#3fa9f5", "#c6f432", "#ff9ecb", "#2fe0c0", "#ffd24a", "#8b9dff", "#ff6b9e", "#7ee787", "#ffb86b", "#ffffff", "#e056fd", "#b5651d", "#8d99ae"];
+const MAX_PLAYERS = 20;
 const DEF = { mode: "escala", play: "coop", cats: [], rounds: 5, cards: 1, lives: 3, tAns: 90, tOrd: 180, tVote: 45, flash: 1 };
 const FLASH = { tAns: 35, tOrd: 35, tVote: 15 }; // rodada relâmpago
 const REV_FIRST = 2200, REV_MS = 4200, REV_MS_TIER = 3000;

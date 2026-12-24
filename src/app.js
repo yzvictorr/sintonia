@@ -371,7 +371,7 @@ function onSrv(m) {
   if (m.t === "S") {
     const prev = S; S = m.S; if (S.now) NET.off = S.now - Date.now();
     NET.queue = NET.queue.filter(it => it.s > (S.seq || 0));
-    if (S.phase === "lobby" && !me() && !NET.joined && S.players.length < 16) { NET.joined = true; act({ t: "join", name: UI.name }); }
+    if (S.phase === "lobby" && !me() && !NET.joined && S.players.length < 20) { NET.joined = true; act({ t: "join", name: UI.name }); }
     if (me() && (me().av || "") !== (store("sin_av") || "") && store("sin_av")) act({ t: "avatar", av: store("sin_av") });
     if (prev && prev.phase !== S.phase) { UI.sel = null; UI.custom = false; window.scrollTo(0, 0); if (S.phase === "answer") UI.draft = {}; }
     if (S.phase === "lobby") NET.joined = !!me() || NET.joined;
@@ -506,7 +506,7 @@ function menuSheet() { const mob = isMobile(); return `${UI.menu && mob ? `<div 
       <button class="btn icb" data-a="rules">${ic("help")} Como funciona</button></div></div>` : ""}`; }
 function room() {
   const v = { lobby: lobbyView, answer: answerView, order: orderView, tplace: tplaceView, guess: guessView, reveal: () => duo() ? duoRevealView() : tierMode() ? tRevealView() : revealView(), tvote: tvoteView, tshow: tshowView, tboard: tboardView, final: finalView }[S.phase];
-  const spect = !me() ? `<div class="flash" style="margin-top:14px">👀 ${S.phase === "lobby" ? (S.players.length >= 16 ? "Sala cheia (16 jogadores). Você está assistindo." : "Entrando na sala...") : "A partida já começou: você está assistindo. Na próxima partida você entra."}</div>` : "";
+  const spect = !me() ? `<div class="flash" style="margin-top:14px">👀 ${S.phase === "lobby" ? (S.players.length >= 20 ? "Sala cheia (20 jogadores). Você está assistindo." : "Entrando na sala...") : "A partida já começou: você está assistindo. Na próxima partida você entra."}</div>` : "";
   if (S.phase === "lobby") return spect + lobbyView();
   if (isMobile()) return spect + `<div class="col mobmain">${v ? v() : ""}${likeBar()}</div>`;
   return spect + `<div class="side"><div class="col">${v ? v() : ""}${likeBar()}</div><aside class="col">${sidePanel()}</aside></div>`;
@@ -593,7 +593,7 @@ function lobbyView() {
       ${h ? `<span class="muted small">Toque para ligar e desligar. O anfitrião também pode trocar o tema ou escrever um tema próprio durante a partida.</span>` : ""}</div>
     ${turmaBox()}
   </div><div class="col">${st.play === "duplas" ? teamsBox() : ""}
-    <div class="card col"><div class="row"><h3>Jogadores</h3><span class="pill">${S.players.length}/16</span></div>
+    <div class="card col"><div class="row"><h3>Jogadores</h3><span class="pill">${S.players.length}/20</span></div>
       <div class="people">${S.players.map(p => `<div class="${online(p.pid) ? "" : "off"}">${tag(p.pid, p.pid === S.hostPid ? " 👑" : "")}${p.pid === MYPID ? `<span class="pill you">você</span>` : ""}<span class="spacer"></span>${h && p.pid !== MYPID ? `<button class="btn sm ghost" data-a="kick" data-k="${p.pid}" title="Tirar da sala">✕</button>` : ""}</div>`).join("")}</div>
       ${me() ? `<div class="row"><input type="text" id="rn" maxlength="16" value="${esc(me().name)}" style="flex:1" autocomplete="off"><button class="btn sm" data-a="rename">Trocar nome</button></div>` : ""}
       ${h ? `<button class="btn gold big" data-a="start" ${S.players.length < 2 ? "disabled" : ""}>${S.players.length < 2 ? "Precisa de pelo menos 2 jogadores" : "Começar partida"}</button>` : `<div class="flash small">Esperando o anfitrião começar a partida.</div>`}</div>
