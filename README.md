@@ -21,6 +21,7 @@ O anfitrião escolhe modo, rodadas, cartas por jogador (1, 2 ou 1 → 2), vidas,
 - **📸 Imagem da rodada**: no fim de cada rodada dá para salvar uma imagem com a escala ou a tier list para mandar no grupo.
 - **🏆 Resumo da partida**: no fim, prêmios automáticos (campeão, mais em sintonia, carta que mais enganou, mais polêmica e mais rápido) e uma imagem do resumo para mandar no grupo.
 - **🎥 Modo streamer**: esconde o código da sala e as suas cartas, com um botão para espiar por 3 s.
+- **Fim em tela cheia:** contagem 3, 2, 1 e a cena de quem venceu. No cooperativo, o coração do grupo se parte quando as vidas acabam. Um toque pula.
 
 ## Categorias
 Futebol, Kings League, Outros esportes, Comidas, Bebidas, Lugares e viagens, Brasil, Profissões, Objetos, Animais, Filmes e séries, Música, Games, Internet, Famosos, Escola e faculdade, Dia a dia, Relacionamentos, Tecnologia, Carros e transporte, Marcas e lojas, Fantasia e poderes, Datas e festas, E se... e Medos e vergonhas.
