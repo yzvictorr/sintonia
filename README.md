@@ -17,7 +17,7 @@ O anfitrião escolhe modo, rodadas, cartas por jogador (1, 2 ou 1 → 2), vidas,
 
 ## Extras
 - **⚡ Rodada relâmpago**: a partir da 2ª rodada, de vez em quando cai uma rodada surpresa com 35 s para responder e para ordenar (15 s por voto) e chat fechado. No cooperativo, rodada perfeita vale +2 vidas; no individual, pontos em dobro.
-- **👥 Temas da turma**: o anfitrião escolhe um nome de turma. Todo tema escrito durante a partida fica guardado nesse banco e entra no sorteio das próximas partidas.
+- **👥 Temas da turma**: o anfitrião escolhe um nome de turma. Qualquer jogador sugere temas na sala de espera, e os escritos durante a partida também ficam guardados. Eles ocupam metade das rodadas (ou todas, ou misturados, à escolha do anfitrião).
 - **📸 Imagem da rodada**: no fim de cada rodada dá para salvar uma imagem com a escala ou a tier list para mandar no grupo.
 - **🏆 Resumo da partida**: no fim, prêmios automáticos (campeão, mais em sintonia, carta que mais enganou, mais polêmica e mais rápido) e uma imagem do resumo para mandar no grupo.
 - **🎥 Modo streamer**: esconde o código da sala e as suas cartas, com um botão para espiar por 3 s.

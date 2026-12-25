@@ -43,6 +43,19 @@ S = game("tier", "coop", 7, 1); console.log("tier coop:", S.won ? "venceu" : "pe
 S = game("escala", "duplas", 7, 1); console.log("duplas escala:", S.teams.map((t, i) => t.map(p => S.players.find(x => x.pid === p).name).join("+") + "=" + S.teamPts[i]).join(" | "), "| blefe:", S.blefe && S.blefe.detail);
 S = game("tier", "duplas", 4, 1); console.log("duplas tier:", S.teamPts.join(","), "| stats:", JSON.stringify(S.stats));
 S = game("tier", "solo", 7, 1); console.log("tier:", S.players.map(p => p.name + " " + p.pts).join(" | "));
+// temas da turma: fatia de rodadas respeitada, sem repetir, sugestão de qualquer jogador só na sala de espera
+[[50, 8, 10], [100, 8, 10], [50, 2, 10], [0, 8, 10]].forEach(([tw, qt, rounds]) => { for (let k = 0; k < 200; k++) {
+  const S = E.newGame("ABCD", "p0", "Ana"); E.applyAction(S, { t: "join", name: "Bia" }, "p1", t);
+  ok(!E.applyAction(S, { t: "turmaAdd", title: "sem turma" }, "p1", t), "sugeriu sem turma");
+  E.applyAction(S, { t: "turmaSet", name: "resenha", list: [] }, "p0", t);
+  for (let i = 0; i < qt; i++) ok(E.applyAction(S, { t: "turmaAdd", title: "tema " + i }, i % 2 ? "p1" : "p0", t), "sugestão recusada");
+  ok(!E.applyAction(S, { t: "turmaAdd", title: "TEMA 1" }, "p1", t), "tema repetido entrou"); ok(!E.applyAction(S, { t: "set", k: "tw", v: 100 }, "p1", t), "não anfitrião mudou");
+  E.applyAction(S, { t: "set", k: "tw", v: tw }, "p0", t); E.applyAction(S, { t: "set", k: "rounds", v: rounds }, "p0", t); E.applyAction(S, { t: "set", k: "lives", v: 10 }, "p0", t); E.applyAction(S, { t: "start" }, "p0", t);
+  ok(!E.applyAction(S, { t: "turmaAdd", title: "no meio" }, "p1", t), "sugeriu durante a partida");
+  const seen = [S.theme]; for (let r = 2; r <= rounds; r++) { S.round = r; const th = E.drawTheme(S); seen.push(th); }
+  const m = seen.filter(x => x.cat === "turma"); ok(new Set(seen.map(x => x.key)).size === seen.length, "tema repetido"); ok(m.every(x => x.by), "sem autor");
+  if (tw === 50) ok(m.length === Math.min(qt, 5), "metade: " + m.length); if (tw === 100) ok(m.length === Math.min(qt, rounds), "todas: " + m.length);
+} });
 for (let n = 1; n <= 24; n++) { const d = E.dealTiers(n); ok(d.length === n, "tiers"); }
 console.log("polêmica:", S.contro && S.contro.ans, "| blefe:", S.blefe && S.blefe.detail);
 console.log("temas:", ALL_THEMES, "| tudo certo");

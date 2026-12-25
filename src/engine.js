@@ -5,7 +5,7 @@
 const TIERS = ["S", "A", "B", "C", "D", "F"];
 const COLORS = ["#00e5ff", "#ff2bd6", "#f7c948", "#19c37d", "#ff7a45", "#a98bff", "#ff4d61", "#3fa9f5", "#c6f432", "#ff9ecb", "#2fe0c0", "#ffd24a", "#8b9dff", "#ff6b9e", "#7ee787", "#ffb86b", "#ffffff", "#e056fd", "#b5651d", "#8d99ae"];
 const MAX_PLAYERS = 20;
-const DEF = { mode: "escala", play: "coop", cats: [], rounds: 5, cards: 1, lives: 3, tAns: 90, tOrd: 180, tVote: 45, flash: 1 };
+const DEF = { mode: "escala", play: "coop", cats: [], rounds: 5, cards: 1, lives: 3, tAns: 90, tOrd: 180, tVote: 45, flash: 1, tw: 50 }; // tw: % das rodadas com tema da turma
 const FLASH = { tAns: 35, tOrd: 35, tVote: 15 }; // rodada relâmpago
 const REV_FIRST = 2200, REV_MS = 4200, REV_MS_TIER = 3000;
 
@@ -62,11 +62,19 @@ function themePool(S) {
   const sel = S.settings.cats && S.settings.cats.length ? S.settings.cats : all;
   const pool = [];
   CATS.forEach(c => { if (sel.includes(c.id)) c.list.forEach((th, i) => pool.push(Object.assign({ cat: c.id, key: c.id + ":" + i }, th))); });
-  if (sel.includes("turma") && S.turma) S.turma.list.forEach(th => pool.push({ t: th.t, lo: th.lo, hi: th.hi, cat: "turma", key: "turma:" + th.t }));
+  if (sel.includes("turma") && S.turma) S.turma.list.forEach(th => pool.push({ t: th.t, lo: th.lo, hi: th.hi, by: th.by, cat: "turma", key: "turma:" + th.t }));
   return pool.length ? pool : CATS[0].list.map((th, i) => Object.assign({ cat: CATS[0].id, key: CATS[0].id + ":" + i }, th));
 }
 function drawTheme(S) {
-  const pool = themePool(S); let free = pool.filter(x => !S.used.includes(x.key));
+  let pool = themePool(S);
+  // temas da turma têm prioridade: garantem a fatia de rodadas escolhida (metade, por padrão) enquanto houver tema novo no banco
+  const mine = pool.filter(x => x.cat === "turma" && !S.used.includes(x.key)), pct = S.settings.tw == null ? 50 : S.settings.tw;
+  if (mine.length && pct) {
+    const had = S.tn || 0, due = Math.floor(S.round * pct / 100);
+    if (pct >= 100 || had < due || (had < Math.ceil(S.round * pct / 100) && rnd(2))) { const th = mine[rnd(mine.length)]; S.used.push(th.key); S.tn = had + 1; return th; }
+    if (pool.some(x => x.cat !== "turma")) pool = pool.filter(x => x.cat !== "turma"); // a fatia da turma já saiu: agora é a vez do banco do jogo
+  }
+  let free = pool.filter(x => !S.used.includes(x.key));
   if (!free.length) { S.used = S.used.filter(k => !pool.some(x => x.key === k)); free = pool; }
   const th = free[rnd(free.length)]; S.used.push(th.key); return th;
 }
@@ -265,6 +273,7 @@ function applyAction(S, a, pid, t) {
       else if (k === "cards") st.cards = v === "up" ? "up" : clamp(+v || 1, 1, 3);
       else if (k === "lives") st.lives = clamp(+v || 3, 1, 10);
       else if (k === "flash") st.flash = +v ? 1 : 0;
+      else if (k === "tw") { if (![0, 50, 100].includes(+v)) return false; st.tw = +v; }
       else if (["tAns", "tOrd", "tVote"].includes(k)) st[k] = clamp(+v || 0, 0, 900);
       else if (k === "cat") { const all = CATS.map(c => c.id).concat(S.turma && S.turma.list.length ? ["turma"] : []); let cur = st.cats.length ? st.cats.slice() : all.slice(); cur = cur.includes(v) ? cur.filter(x => x !== v) : cur.concat(v); st.cats = cur.length === all.length || !cur.length ? [] : cur; }
       else if (k === "allcats") st.cats = [];
@@ -273,11 +282,17 @@ function applyAction(S, a, pid, t) {
     }
     // temas da turma: o servidor busca/grava o banco e chama estas ações
     case "turmaSet": if (!host) return false; S.turma = a.name ? { name: cleanTxt(a.name, 24), list: (a.list || []).slice(0, 300) } : null; if (!S.turma) S.settings.cats = S.settings.cats.filter(c => c !== "turma"); return true;
+    // qualquer jogador sugere um tema na sala de espera; o servidor grava no banco
+    case "turmaAdd": {
+      const tt = cleanTxt(a.title, 70); if (S.phase !== "lobby" || !S.turma || !me || tt.length < 3 || S.turma.list.length >= 300) return false;
+      if (S.turma.list.some(x => x.t.toLowerCase() === tt.toLowerCase())) return false;
+      S.turma.list.push({ t: tt, lo: cleanTxt(a.lo, 30) || "pior", hi: cleanTxt(a.hi, 30) || "melhor", by: me.name }); addLog(S, `${me.name} sugeriu um tema: ${tt}`); return true;
+    }
     case "turmaList": if (!S.turma || a.name !== S.turma.name) return false; S.turma.list = (a.list || []).slice(0, 300); return true;
     case "start": {
       if (!host || S.phase !== "lobby" || S.players.length < 2) return false;
       if (isDuo(S)) { syncTeams(S); fixSolo(S); }
-      S.round = 0; S.tl = []; S.players.forEach(p => p.pts = 0); S.coop = { lives: st.lives, perfect: 0, hist: [] }; S.won = null; S.lastFlash = false;
+      S.round = 0; S.tn = 0; S.tl = []; S.players.forEach(p => p.pts = 0); S.coop = { lives: st.lives, perfect: 0, hist: [] }; S.won = null; S.lastFlash = false;
       S.stats = {}; S.players.forEach(p => stat(S, p.pid)); S.blefe = null; S.contro = null; S.teamPts = isDuo(S) ? S.teams.map(() => 0) : null;
       addLog(S, `Começou: ${st.mode === "tier" ? "Tier List" : "Escala"} ${isCoop(S) ? "cooperativa" : isDuo(S) ? "em duplas" : "individual"}!`, "round");
       startRound(S, t); return true;
@@ -287,7 +302,7 @@ function applyAction(S, a, pid, t) {
       if (!S.firstAns) { S.firstAns = true; stat(S, pid).first++; }
       c.ans = cleanTxt(a.txt, 60); if (allAnswered(S) && S.cards.every(x => x.ans)) toOrder(S, t); return true;
     }
-    case "reroll": { if (!host || S.phase !== "answer") return false; S.theme = drawTheme(S); S.cards.forEach(c => c.ans = ""); S.dl = tmr(S, "tAns") ? t + tmr(S, "tAns") * 1000 : 0; addLog(S, `Tema trocado: ${S.theme.t}`); return true; }
+    case "reroll": { if (!host || S.phase !== "answer") return false; if (S.theme && S.theme.cat === "turma") S.tn = Math.max(0, (S.tn || 0) - 1); S.theme = drawTheme(S); S.cards.forEach(c => c.ans = ""); S.dl = tmr(S, "tAns") ? t + tmr(S, "tAns") * 1000 : 0; addLog(S, `Tema trocado: ${S.theme.t}`); return true; }
     case "custom": {
       if (!host || S.phase !== "answer") return false; const tt = cleanTxt(a.title, 70); if (!tt) return false;
       S.theme = { t: tt, lo: cleanTxt(a.lo, 30) || "pior", hi: cleanTxt(a.hi, 30) || "melhor", cat: "custom", key: "custom" };
@@ -367,4 +382,4 @@ function view(S, pid) {
   return V;
 }
 
-if (typeof module !== "undefined") module.exports = { TIERS, DEF, newGame, applyAction, gameTick, view, lisKeep, dealTiers, themePool, P };
+if (typeof module !== "undefined") module.exports = { TIERS, DEF, newGame, applyAction, gameTick, view, lisKeep, dealTiers, themePool, drawTheme, P };

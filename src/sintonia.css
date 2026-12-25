@@ -1017,3 +1017,39 @@ body .tvr .tv-bars i{background:rgba(0,0,0,.45)!important;border-color:#00e5ff!i
 .emo .ico{width:1.12em;height:1.12em;flex:none}
 .emo-flag{display:inline-block;width:1.3em;height:auto;border-radius:2px;vertical-align:-.12em;box-shadow:0 0 0 1px rgba(0,0,0,.12)}
 /* EMO END */
+.tsug{display:grid;gap:8px;padding:12px;border-radius:12px;border:1px dashed var(--line)}
+.theme .tk .tdt{background:#ffd23f;color:#241a00;border-radius:99px;padding:3px 10px;font-weight:800}
+/* dicas da primeira partida */
+.tipbar{display:flex;align-items:center;gap:10px;margin:10px 0;padding:10px 10px 10px 14px;border-radius:12px;background:var(--panel,#17191f);color:var(--ink,#fff);border:1.5px solid var(--acc,#f5c542);font-size:15px;line-height:1.4}
+.tipbar p{margin:0!important;flex:1;min-width:0;color:inherit!important;font-size:15px!important;max-width:none!important}.tipbar .tipi{flex:none;font-size:18px;color:var(--acc,#f5c542)}
+.tipbar button{flex:none;min-height:40px;padding:0 14px;border-radius:9px;border:0;background:var(--acc,#f5c542);color:var(--on-acc,#111);font:700 14px var(--body,sans-serif);cursor:pointer}
+.tipbar button.off{background:transparent;color:inherit;opacity:.8;padding:0 8px;font-weight:600}
+@media (max-width:620px){.tipbar{flex-wrap:wrap}.tipbar p{flex-basis:calc(100% - 40px)}.tipbar button{margin-left:auto}.tipbar button.off{margin-left:0}}
+
+/* ================= PÁGINA INICIAL PRÓPRIA DESTE JOGO ================= */
+.top::after,header.top::after,#app::before,#app::after{display:none!important}
+.top+*,.top~main{margin-top:12px}
+.hm{position:relative}.hm *{box-sizing:border-box}
+.hm h1{margin:0;text-wrap:balance;line-height:1.02!important;letter-spacing:0!important}
+.hm p{margin:0;max-width:60ch;line-height:1.55}
+.hm .play{margin-top:0!important}
+
+.hm-si{display:grid;justify-items:center;gap:18px;text-align:center;padding:26px 0 30px}
+.hm-si h1{font-size:clamp(36px,6.4vw,78px)!important;text-transform:none!important}
+.hm-si>p{font-size:17.5px;color:var(--muted)}
+.dialb{width:min(640px,100%);display:grid;justify-items:center;gap:10px}
+.dq{display:grid;gap:4px}.dq b{font:400 27px var(--display);color:var(--acc2)}.dq em{font-style:normal;font-weight:800;color:var(--ink)}
+.dialb svg{width:100%;height:auto;overflow:visible}
+.dialb .arc{fill:none;stroke:var(--acc);stroke-width:5;stroke-linecap:round;filter:drop-shadow(0 0 7px var(--acc))}
+.dialb .tk{stroke:var(--muted);stroke-width:2}.dialb .tk.m{stroke:var(--ink);stroke-width:4}
+.ag,.alvo{transform-origin:200px 200px}.ag path{fill:var(--ink)}.alvo path{fill:var(--acc2);filter:drop-shadow(0 0 7px var(--acc2))}
+.ag{transition:transform .12s}.alvo{transform:rotate(var(--a));animation:alvo 1s cubic-bezier(.3,1.6,.5,1)}@keyframes alvo{from{transform:rotate(-90deg)}}
+.eixo{fill:var(--acc)}
+.dv{display:grid;grid-template-columns:1fr auto 1fr;gap:18px;width:100%;align-items:center;color:var(--muted)}.dv span:first-child{text-align:left}.dv span:last-child{text-align:right}
+.dv output{font-size:52px;line-height:1;color:var(--ink)}
+.dialb input[type=range]{width:100%;height:44px;accent-color:var(--acc);cursor:grab}
+.dr{font-size:19px;color:var(--ink)!important}
+.hm-si .play{width:min(760px,100%);text-align:left;margin-top:16px!important}
+.hm .kits{max-height:172px;overflow-y:auto;scrollbar-width:thin;padding:2px}
+.hm .play,.hm .play *{animation-timeline:auto}
+.hm-si,.hm-pf,.hm-kg{grid-template-columns:minmax(0,1fr)}

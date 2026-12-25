@@ -78,7 +78,8 @@ export class Room {
       if (a.t === "turma") { if (pid !== S.hostPid) return; const name = String(a.name || "").trim().slice(0, 24); if (!name) { applyAction(S, { t: "turmaSet", name: "" }, pid, Date.now()); changed = true; return; } this.turmaLoad(pid, name); return; }
       if (a.t === "turmaDel") { if (pid !== S.hostPid || !S.turma) return; S.turma.list = S.turma.list.filter(x => x.t !== a.title); this.turmaSave(); changed = true; return; }
       let ok = false; try { ok = applyAction(S, a, pid, Date.now()); } catch (e) { ok = false; }
-      if (ok && a.t === "custom" && S.turma && !S.turma.list.some(x => x.t.toLowerCase() === S.theme.t.toLowerCase())) { S.turma.list.push({ t: S.theme.t, lo: S.theme.lo, hi: S.theme.hi }); this.turmaSave(); }
+      if (ok && a.t === "custom" && S.turma && !S.turma.list.some(x => x.t.toLowerCase() === S.theme.t.toLowerCase())) { S.turma.list.push({ t: S.theme.t, lo: S.theme.lo, hi: S.theme.hi, by: (S.players.find(p => p.pid === pid) || {}).name }); this.turmaSave(); }
+      if (ok && a.t === "turmaAdd") this.turmaSave();
       if (ok && a.t === "like" && S.lastLike) { const L = S.lastLike; S.lastLike = null; this.env.ROOMS.get(this.env.ROOMS.idFromName("ranking:temas")).fetch(new Request("https://x/rank", { method: "POST", body: JSON.stringify(L) })).catch(() => { }); }
       if (ok) changed = true;
     });
