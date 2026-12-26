@@ -493,7 +493,7 @@ function render() {
 function topBar() {
   const mob = isMobile();
   const code = S ? `<span class="chip">${mob ? "" : "Sala "}<b>${codeTxt(S.code)}</b><button class="btn sm ghost icb" data-a="copy" title="Copiar o link da sala">${ic("link")}${mob ? "" : " Link"}</button></span>` : "";
-  return `<header class="top"><div class="wrap"><div class="brand" data-a="home">${LOGO}${S && mob ? "" : `<span>Sin<b>tonia</b></span>`}</div>${code}
+  return `<header class="top"><div class="wrap"><div class="brand" data-a="home">${LOGO}${S && mob ? "" : `<span>Sin<b>tonia</b></span>`}</div>${centralBt()}${code}
     ${S && S.phase !== "lobby" && !mob ? `<span class="chip ph">${PH[S.phase] || ""}</span>` : ""}<span class="spacer"></span>
     ${mob ? `<button class="btn sm ghost icb" data-a="menu" title="Opções">${ic("menu")}</button>` : `${thmBtn()}<button class="btn sm ${UI.streamer ? "red" : "ghost"} icb" data-a="streamer" title="Modo streamer: esconde o código da sala e as suas cartas">${ic("cam")}${UI.streamer && !mob ? " AO VIVO" : ""}</button><button class="btn sm ghost icb" data-a="mute" title="Som">${ic(UI.mute ? "mute" : "sound")}</button><button class="btn sm ghost icb" data-a="rules" title="Como funciona">${ic("help")} Como funciona</button>`}
     ${S ? `<button class="btn sm ${UI.leaveAsk ? "red" : "ghost"} icb" data-a="leave" title="Sair da sala">${ic("exit")}${UI.leaveAsk ? " Sair mesmo?" : mob ? "" : " Sair"}</button>` : ""}</div></header>`;

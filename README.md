@@ -4,6 +4,8 @@ Jogo de temas para jogar online com os amigos, cada um no próprio celular. 562 
 
 Jogue em: https://sintoniajogo.vercel.app
 
+🧱 **Todos os jogos da turma:** https://central-da-resenha.vercel.app (o botão no topo da página inicial leva até lá)
+
 ## Modos
 - **Escala** (inspirado no Ito): cada um recebe um número secreto de 1 a 100 (sem repetir), responde algo do tema que combine com o número e o grupo monta a lista com o maior no topo e o menor na base.
   - *Cooperativo*: uma lista só para o grupo. Os números são revelados de baixo pra cima, um por vez (o anfitrião revela, ou sozinho a cada 4 s). Cada carta com uma carta menor acima dela custa uma vida (regra do Ito); rodada perfeita devolve uma vida.
