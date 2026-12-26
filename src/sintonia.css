@@ -1053,3 +1053,23 @@ body .tvr .tv-bars i{background:rgba(0,0,0,.45)!important;border-color:#00e5ff!i
 .hm .kits{max-height:172px;overflow-y:auto;scrollbar-width:thin;padding:2px}
 .hm .play,.hm .play *{animation-timeline:auto}
 .hm-si,.hm-pf,.hm-kg{grid-template-columns:minmax(0,1fr)}
+
+/* cravou: o número exato nas duplas */
+.dpts em{display:block;font:900 15px/1 var(--display);font-style:normal;text-transform:uppercase;letter-spacing:.04em;color:#ffd23f}
+.duorow.crava{border-color:#ffd23f!important;box-shadow:0 0 0 2px #ffd23f}
+html.light .dpts em{color:#a86a00}
+.flash.ownv{text-align:left}.orow.mine .otxt b{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px}
+
+/* ---- editor do personagem ---- */
+.persed{display:grid;grid-template-columns:132px minmax(0,1fr);gap:14px;width:100%;margin-top:6px}
+.pe-eu{display:grid;gap:8px;align-content:start;justify-items:center}.pe-eu svg{width:100%;height:auto;max-height:200px}
+.pe-sort,.pe-abas button{font:inherit;font-weight:700;font-size:14px;color:inherit;background:transparent;border:1.5px solid currentColor;border-radius:8px;padding:7px 12px;min-height:38px;cursor:pointer}
+.pe-abas{display:flex;gap:6px;flex-wrap:wrap}.pe-abas button{opacity:.75}.pe-abas button.on{opacity:1;box-shadow:inset 0 -4px 0 var(--acc,#f7c948)}
+.pe-vit{max-height:264px;overflow-y:auto;overscroll-behavior:contain;padding:2px 4px 4px 2px}.pe-h{font-size:14px;font-weight:700;margin:10px 0 5px;text-transform:none;letter-spacing:0}
+.pe-ops{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:6px}
+.po-b{appearance:none;border:2px solid transparent;background:#e9e4d6;border-radius:10px;padding:2px;aspect-ratio:1;cursor:pointer;min-width:0}.po-b svg{display:block;width:100%;height:100%}.po-b.tinta{padding:5px}.po-b i{display:block;width:100%;height:100%;border-radius:7px;box-shadow:inset 0 0 0 2px rgba(20,32,43,.35)}
+.po-b.on{border-color:var(--acc,#f7c948);box-shadow:0 0 0 2px #14202b}.po-b:focus-visible,.pe-sort:focus-visible,.pe-abas button:focus-visible{outline:3px solid #7cd1f5;outline-offset:2px}
+@media (max-width:560px){.persed{grid-template-columns:88px minmax(0,1fr);gap:10px}.pe-abas button{padding:7px 9px;font-size:13px}.pe-sort{padding:7px 8px;font-size:13px}.pe-vit{max-height:220px}}
+
+/* personagem ocupa o círculo inteiro */
+.ava{overflow:hidden}.ava .pers{width:100%!important;height:100%!important;display:block}.tagw .av .pers{width:24px;height:24px;margin:-4px -2px;vertical-align:middle}

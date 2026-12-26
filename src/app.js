@@ -267,7 +267,7 @@ function kitSVG(k, txt, opt) {
 }
 function kitIdx(av, name) { const m = /^k(\d+)/.exec(av || ""); if (m && AVKITS[+m[1]]) return +m[1]; let h = 0; for (const c of String(name || av || "?")) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h % AVKITS.length; }
 function kitNum(av) { const m = /\.(\d{1,2})$/.exec(av || ""); return m ? Math.max(1, Math.min(99, +m[1])) : 0; }
-function AV(p) { if (!p) return kitSVG(0, "?"); const n = kitNum(p.av); return kitSVG(kitIdx(p.av, p.name), n ? String(n) : kitIni(p.name)); }
+function AV(p, humor) { return p ? PERS.busto(p, humor) : kitSVG(0, "?"); }
 const KSHORT2 = Object.assign({}, typeof KSHORT !== "undefined" ? KSHORT : {}, { "Chapecoense": "Chape" });
 /* seletor de camisa: armário com a camisa de costas (nome e número) + abas Brasil e Europa */
 function kitPicker(cur, name) {
@@ -372,7 +372,7 @@ function onSrv(m) {
     const prev = S; S = m.S; if (S.now) NET.off = S.now - Date.now();
     NET.queue = NET.queue.filter(it => it.s > (S.seq || 0));
     if (S.phase === "lobby" && !me() && !NET.joined && S.players.length < 20) { NET.joined = true; act({ t: "join", name: UI.name }); }
-    if (me() && (me().av || "") !== (store("sin_av") || "") && store("sin_av")) act({ t: "avatar", av: store("sin_av") });
+    if (me() && store("sin_av") && ((me().av || "") !== store("sin_av") || me().lk !== PERS.eu())) act({ t: "avatar", av: store("sin_av"), lk: PERS.eu() });
     if (prev && prev.phase !== S.phase) { UI.sel = null; UI.custom = false; window.scrollTo(0, 0); if (S.phase === "answer") UI.draft = {}; }
     if (S.phase === "lobby") NET.joined = !!me() || NET.joined;
     if (S.phase === "lobby" && isHost() && !S.turma && store("sin_turma") && UI.turmaTried !== S.code) { UI.turmaTried = S.code; act({ t: "turma", name: store("sin_turma") }); }
@@ -522,14 +522,14 @@ function chatBox() { if (S.flash && ["answer", "order", "tplace", "tvote"].inclu
 
 /* ---------- início ---------- */
 function inviteView() {
-  return `<section class="invwrap"><div class="card col play invcard" id="jogar"><span class="kick">Você foi convidado</span><h2>Sala <b class="num">${esc(UI.invite)}</b></h2><label class="f" for="nm">Seu nome<input type="text" id="nm" maxlength="16" value="${esc(UI.name)}" placeholder="Ex.: Igão" autocomplete="off" enterkeyhint="go"></label><div class="f">Sua camisa${kitPicker(store("sin_av"), UI.name)}</div><input type="hidden" id="code" value="${esc(UI.invite)}"><button class="btn gold big" data-a="join">Entrar na sala</button><div class="err">${esc(UI.err)}</div><button class="btn sm ghost" data-a="noinv">Ver o jogo ou criar outra sala</button></div></section>`;
+  return `<section class="invwrap"><div class="card col play invcard" id="jogar"><span class="kick">Você foi convidado</span><h2>Sala <b class="num">${esc(UI.invite)}</b></h2><label class="f" for="nm">Seu nome<input type="text" id="nm" maxlength="16" value="${esc(UI.name)}" placeholder="Ex.: Igão" autocomplete="off" enterkeyhint="go"></label><div class="f">Seu personagem${PERS.editor(Object.assign({}, S && me(), { av: store("sin_av"), name: UI.name || "Você" }))}</div><div class="f">Sua camisa${kitPicker(store("sin_av"), UI.name)}</div><input type="hidden" id="code" value="${esc(UI.invite)}"><button class="btn gold big" data-a="join">Entrar na sala</button><div class="err">${esc(UI.err)}</div><button class="btn sm ghost" data-a="noinv">Ver o jogo ou criar outra sala</button></div></section>`;
 }
 // cartão de criar/entrar na sala, usado pela página inicial
 function playCard() {
   return `<div class="card col play on" id="jogar">
     <div class="row"><span class="pi">${ico("grupo")}</span><div><h3>Jogar online</h3><span class="muted small">Crie uma sala e mande o link para os amigos. Cada um joga no próprio celular.</span></div></div>
     <div class="grid2"><label class="f" for="nm">Seu nome<input type="text" id="nm" maxlength="16" value="${esc(UI.name)}" placeholder="Ex.: Igão" autocomplete="off"></label>
-    <div class="f">Sua camisa${kitPicker(store("sin_av"), UI.name)}</div></div>
+    <div class="f">Seu personagem${PERS.editor(Object.assign({}, S && me(), { av: store("sin_av"), name: UI.name || "Você" }))}</div><div class="f">Sua camisa${kitPicker(store("sin_av"), UI.name)}</div></div>
     ${window.CG_SERVER ? `<div class="row"><button class="btn gold big" data-a="create">Criar sala</button><span class="muted small">ou</span><input type="text" id="code" maxlength="4" placeholder="Código" value="${esc(UI.invite)}" style="max-width:130px;text-transform:uppercase" autocomplete="off"><button class="btn big" data-a="join">Entrar</button></div>
     ${rooms().length ? `<div class="row"><span class="small muted">Voltar para:</span>${rooms().slice(0, 3).map(r => `<button class="btn sm" data-a="rejoin" data-k="${esc(r.code)}">Sala ${codeTxt(r.code)}</button>`).join("")}</div>` : ""}`
     : `<div class="warn">O servidor das salas ainda não foi configurado nesta versão (arquivo <b>config.js</b>).</div>`}
@@ -575,7 +575,7 @@ function lobbyView() {
   const nThemes = cats.filter(c => all || st.cats.includes(c.id)).reduce((n, c) => n + c.list.length, 0);
   const modeTxt = (st.mode === "tier" ? "Tier List " : "Escala ") + (st.play === "coop" ? "cooperativa" : st.play === "duplas" ? "em duplas" : "individual");
   const desc = st.play === "duplas" ? `Em cada dupla, um recebe ${st.mode === "tier" ? "um tier" : "um número"} e dá uma dica sobre o tema. O parceiro lê a dica e tenta adivinhar ${st.mode === "tier" ? "o tier" : "o número"}. Quanto mais perto, mais pontos para a dupla. Os papéis trocam a cada rodada.` : st.mode === "escala"
-    ? (st.play === "coop" ? "Todos montam juntos uma única lista, o maior no topo. Cada carta com uma menor acima dela custa uma vida, e rodada perfeita devolve uma vida. Sobrevivam até a última rodada." : "Cada um monta em segredo a sua ordem das cartas dos outros. Posição exata: +2. Errou por uma: +1. Se a maioria acertar a posição da sua carta, você ganha +2 por responder bem.")
+    ? (st.play === "coop" ? "Todos montam juntos uma única lista, o maior no topo. Cada carta com uma menor acima dela custa uma vida, e rodada perfeita devolve uma vida. Sobrevivam até a última rodada." : "Cada um monta em segredo a sua ordem de todas as cartas, com a própria no meio. Posição exata: +2. Errou por uma: +1. Se a maioria acertar a posição da sua carta, você ganha +2 por responder bem.")
     : (st.play === "coop" ? "Todos montam juntos uma única tier list, arrastando as cartas para os tiers. Ninguém mexe na própria carta. Tier certo: nada. Errou por um tier: −½ vida. Errou por mais: −1 vida. Rodada perfeita devolve uma vida." : "As cartas são votadas uma por vez (o dono não vota). Votou no tier real: +2 (vizinho: +1). Sua carta ficou no seu tier real: +3 (vizinho: +1). Empate: vale o tier mais perto da média dos votos.");
   const tLabel = st.play === "duplas" ? "Tempo para chutar" : st.mode === "escala" ? "Tempo para ordenar" : st.play === "coop" ? "Tempo para montar a tier list" : null;
   return banner("Sala de espera", `Sala ${codeTxt(S.code)}`, "Manda o link pros amigos: quem abrir entra direto na sala.", `<button class="btn sm gold icb" data-a="copy">${ic("link")} ${isMobile() ? "Enviar link" : "Copiar link da sala"}</button><button class="btn sm icb" data-a="qr">${ic("qr")} QR code</button><span class="pill">${S.players.length}/16 jogadores</span><span class="pill">${modeTxt}</span>`) + dicaBox() +
@@ -641,13 +641,11 @@ function cardBack(cls) { return `<div class="cback ${cls || ""}"><span>${LOGO}</
 function ladderEnds(inner) { return `<div class="ladder"><div class="rail"><i></i></div><div class="lend hi"><b>${tierMode() ? "S" : "100"}</b>${esc(S.theme.hi)}<span>topo</span></div>${inner}<div class="lend lo"><b>${tierMode() ? "F" : "1"}</b>${esc(S.theme.lo)}<span>base</span></div></div>`; }
 function orderView() {
   const co = coop(), list = co ? S.order : (S.priv[MYPID] || []);
-  const mine = S.cards.filter(c => c.pid === MYPID);
   const lock = co && !isHost(), hostN = co ? (pl(S.hostPid) || {}).name || "o anfitrião" : "";
   const intro = co ? (isHost() ? `Você é o anfitrião: <b>só você mexe na lista</b>. O <b>maior</b> fica no topo e o <b>menor</b> na base. Ouça o grupo no chat e, quando todos concordarem, todos confirmam.` : `Só <b>${esc(hostN)}</b> (anfitrião) mexe na lista, assim ninguém desfaz o que já estava certo. Diga no chat onde cada carta vai e confirme quando concordar.`)
-    : `Monte <b>a sua</b> ordem das cartas dos outros, em segredo: o maior no topo, o menor na base. Pode conversar à vontade (e blefar).`;
+    : `Monte <b>a sua</b> ordem em segredo, <b>com a sua carta junto</b>: o maior no topo, o menor na base. Você sabe o seu número, então descubra quem está acima e quem está abaixo de você.`;
   const rows = list.map((id, i) => ({ id, i })).reverse().map(({ id, i }) => orderRow(id, i, list.length, lock)).join("");
   return themeBanner() + `<div class="tip"><span class="tipic">${ic("bolt")}</span><div>${intro} ${lock ? "" : `<span class="muted">Arraste pela alça, ou toque numa carta e depois no lugar para onde ela vai, ou use as setas.</span>`}</div></div>
-    ${!co && mine.length ? `<div class="row ref"><span class="muted small">Sua referência:</span>${mine.map(c => `<span class="refc">${numCard(myVal(c), { cls: "xs" })}“${esc(c.ans)}”</span>`).join("")}</div>` : ""}
     ${ladderEnds(rows)}
     ${!co ? `<p class="muted small">${S.privDone || 0} jogadores montando. Cada ordem só aparece no fim.</p>` : ""}
     ${readyBtn(co ? "Confirmar a ordem do grupo" : "Minha ordem está pronta", co ? "Confirmado ✓ (se alguém mexer, desconfirma)" : undefined)}`;
@@ -656,7 +654,7 @@ function orderRow(id, i, n, lock) {
   const c = cardBy(id), mineC = c.pid === MYPID, sel = !lock && UI.sel === id, lm = S.lastMove && S.lastMove.id === id && now() - S.lastMove.t < 2500;
   return `<div class="orow ${sel ? "sel" : ""} ${!lock && UI.sel && !sel ? "target" : ""} ${lm ? "moved" : ""} ${mineC ? "mine" : ""} ${lock ? "locked" : ""}" ${lock ? "" : `data-a="pick" data-k="${id}" data-i="${i}" data-drag="${id}" data-dk="ladder"`} style="--c:${pl(c.pid).color}">
     ${lock ? "" : `<span class="grip" title="Arraste">${ic("grip")}</span>`}<span class="pos num">${i + 1}º</span>${mineC && !hideMine() ? numCard(c.v, { cls: "xs" }) : cardBack("xs")}
-    <div class="otxt"><b>${esc(c.ans)}</b>${tag(c.pid)}</div>
+    <div class="otxt"><b>${esc(c.ans)}</b>${tag(c.pid, mineC && !coop() ? " (você)" : "")}</div>
     ${lock ? "" : `<div class="arrows"><button class="btn sm ghost" data-a="mv" data-k="${id}" data-d="1" ${i === n - 1 ? "disabled" : ""} aria-label="Subir">▲</button><button class="btn sm ghost" data-a="mv" data-k="${id}" data-d="-1" ${i === 0 ? "disabled" : ""} aria-label="Descer">▼</button></div>`}</div>`;
 }
 function moveTo(id, to) {
@@ -700,10 +698,10 @@ function tierRows(hl) {
 }
 function tvoteView() {
   const c = cardBy(S.tier.queue[S.tier.cur]), own = c.pid === MYPID, myV = S.tier.votes[MYPID];
-  const vs = S.players.filter(p => p.pid !== c.pid), voted = S.tier.voted || [];
+  const vs = S.players, voted = S.tier.voted || [];
   return themeBanner() + `<div class="sec"><h2>Carta ${S.tier.cur + 1} de ${S.tier.queue.length}</h2><span class="muted small">Em que tier essa resposta fica?</span></div>
     <div class="card vcard" style="--c:${pl(c.pid).color}"><div class="vtop">${tag(c.pid)}<span class="spacer"></span>${own ? tierCard(myVal(c), { cls: "sm", label: "seu tier" }) : cardBack("sm")}</div><b class="big">“${esc(c.ans)}”</b></div>
-    ${own ? `<div class="flash">É a sua carta: você não vota nela. Defenda (ou blefe) na conversa enquanto os outros decidem.</div>` : me() ? `<div class="vbtns">${TIER.map((t, i) => `<button class="${myV === i ? "on" : ""}" style="--k:${TCOL[i]}" data-a="vote" data-k="${i}">${t}</button>`).join("")}</div><p class="muted small">${myV != null ? "Voto registrado. Dá pra trocar até todos votarem." : "Toque no tier."}</p>` : ""}
+    ${me() ? `${own ? `<div class="flash ownv"><b>É a sua carta.</b> Em que tier a turma vai colocar? Acertou: <b>+${S.flash ? 4 : 2}</b>. O seu palpite fica em segredo e não conta na votação.</div>` : ""}<div class="vbtns">${TIER.map((t, i) => `<button class="${myV === i ? "on" : ""}" style="--k:${TCOL[i]}" data-a="vote" data-k="${i}">${t}</button>`).join("")}</div><p class="muted small">${myV != null ? (own ? "Palpite guardado. Dá pra trocar até todos votarem." : "Voto registrado. Dá pra trocar até todos votarem.") : "Toque no tier."}</p>` : ""}
     <div class="row wrapchips">${vs.map(p => `<span class="stat ${voted.includes(p.pid) ? "done" : ""}">${tag(p.pid)}${voted.includes(p.pid) ? "✓" : "…"}</span>`).join("")}${isHost() ? `<button class="btn sm ghost" data-a="next">Fechar votação</button>` : ""}</div>
     <div class="sec"><h3>Tier list da rodada</h3></div>${tierRows()}`;
 }
@@ -712,7 +710,7 @@ function tshowView() {
   const myG = r.pts[MYPID] || 0;
   return themeBanner() + `<div class="card vcard"><div class="vtop">${tag(c.pid)}<span class="spacer"></span><span class="muted small">Carta ${S.tier.cur + 1} de ${S.tier.queue.length}</span></div><b class="big">“${esc(c.ans)}”</b>
     <div class="vres"><div><small>O grupo colocou em</small>${tierCard(r.placed, { cls: "flipin" })}</div><div><small>O tier real era</small>${tierCard(r.real, { cls: "flipin d2" })}</div></div>
-    <div class="result ${hit ? "good" : Math.abs(r.placed - r.real) === 1 ? "near" : "bad"}"><b>${hit ? "Na mosca!" : Math.abs(r.placed - r.real) === 1 ? "Quase!" : "Errou feio!"}</b>${me() ? `<span>${myG ? `Você ganhou <b>+${myG}</b>.` : "Você não pontuou nesta carta."}</span>` : ""}</div>
+    <div class="result ${hit ? "good" : Math.abs(r.placed - r.real) === 1 ? "near" : "bad"}"><b>${hit ? "Na mosca!" : Math.abs(r.placed - r.real) === 1 ? "Quase!" : "Errou feio!"}</b>${r.self != null ? `<span>${esc(pl(c.pid).name)} achava que ia ficar em ${tierChip(r.self)} ${r.selfHit ? "e acertou! ✓" : ""}</span>` : ""}${me() ? `<span>${myG ? `Você ganhou <b>+${myG}</b>.` : "Você não pontuou nesta carta."}</span>` : ""}</div>
     <div class="bars">${TIER.map((t, i) => `<div><span class="tl" style="--k:${TCOL[i]}">${t}</span><i style="width:${r.cnt[i] / mx * 100}%;--k:${TCOL[i]}"></i><span class="who">${Object.entries(r.votes).filter(([p, v]) => v === i && p !== c.pid).map(([p]) => esc(pl(p).name)).join(", ")}</span></div>`).join("")}</div></div>
     ${readyBtn(S.tier.cur + 1 >= S.tier.queue.length ? "Ver a tier list" : "Próxima carta")}${dlEl(S.dl) ? `<p class="muted small">Segue sozinho em alguns segundos.</p>` : ""}`;
 }
@@ -839,7 +837,7 @@ function guessView() {
            <input type="range" min="1" max="100" value="${v}" id="gv" class="gslider" style="--p:${v}%">
            <div class="scale"><span><b>1</b>${esc(S.theme.lo)}</span><i></i><span class="r">${esc(S.theme.hi)}<b>100</b></span></div>
            <div class="row"><button class="btn sm ghost" data-a="gstep" data-k="-1">−1</button><button class="btn big ${g === v ? "" : "gold"}" data-a="guessn">${g != null ? (g === v ? `Chute enviado: ${g} ✓` : "Trocar o chute") : "Chutar " + v}</button><button class="btn sm ghost" data-a="gstep" data-k="1">+1</button></div>`}
-      <p class="muted small">${g != null ? "Dá pra trocar até todo mundo chutar." : "Leia a dica e chute."} Pontos: ${tierMode() ? "tier exato 3, vizinho 1" : "até 2 de diferença 5, até 6: 4, até 12: 3, até 20: 2, até 30: 1"}${S.flash ? " (em dobro ⚡)" : ""}.</p></div>`;
+      <p class="muted small">${g != null ? "Dá pra trocar até todo mundo chutar." : "Leia a dica e chute."} Pontos: ${tierMode() ? "cravou o tier 5, vizinho 1" : "cravou o número 10, até 2 de diferença 5, até 6: 4, até 12: 3, até 20: 2, até 30: 1"}${S.flash ? " (em dobro ⚡)" : ""}.</p></div>`;
   }
   const others = S.cards.filter(c => c.team !== ti).map(c => `<div class="oclue">${teamTag(c.team)}<b>“${esc(c.ans)}”</b><small class="muted">dica de ${esc(pl(c.pid).name)}</small></div>`).join("");
   return themeBanner() + mine + (others ? `<div class="sec"><h3>As dicas das outras duplas</h3></div><div class="oclues">${others}</div>` : "") + (isHost() ? `<div class="row" style="margin-top:12px"><button class="btn sm ghost" data-a="next">Encerrar chutes</button></div>` : "");
@@ -850,9 +848,9 @@ function duoRevealView() {
     const c = cardBy(id), d = r.duo[id], on = i < k && !d.hidden, isNew = on && i === k - 1 && fresh;
     if (!on) return `<div class="duorow ${i === k ? "next" : ""}">${teamTag(d.team)}<b class="dclue">“${esc(c.ans)}”</b><span class="muted small">${i === k ? "⏳ próxima" : "?"}</span></div>`;
     const mark = (v, cls, lab) => `<span class="mk ${cls}" style="left:${tierMode() ? (5 - v) / 5 * 100 : (v - 1) / 99 * 100}%"><i>${lab}</i></span>`;
-    return `<div class="duorow on ${isNew ? "now" : ""}" style="${isNew ? animDelay(S.revT) : ""}">${teamTag(d.team)}<b class="dclue">“${esc(c.ans)}”</b>
+    return `<div class="duorow on ${isNew ? "now" : ""} ${d.hit ? "crava" : ""}" style="${isNew ? animDelay(S.revT) : ""}">${teamTag(d.team)}<b class="dclue">“${esc(c.ans)}”</b>
       <div class="dbar ${tierMode() ? "tier" : ""}">${mark(c.v, "real", tierMode() ? TIER[c.v] : c.v)}${Object.entries(d.guesses).map(([pid, v]) => mark(v, "gs", esc(pl(pid).name) + " " + (tierMode() ? TIER[v] : v))).join("")}</div>
-      <b class="dpts ${d.pts ? "ok" : "bad"}">+${d.pts}</b></div>`;
+      <b class="dpts ${d.pts ? "ok" : "bad"}">${d.hit ? `<em>Cravou!</em>` : ""}+${d.pts}</b></div>`;
   }).join("");
   const prog = `<div class="revprog"><div class="dots">${Array.from({ length: n }, (_, i) => `<i class="${i < k ? "on" : ""}"></i>`).join("")}</div><span>${all ? "Tudo revelado" : `Revelando dupla ${k + 1} de ${n}`}</span>${!all ? (isHost() ? `<button class="btn sm gold" data-a="revnext">Revelar próxima</button><button class="btn sm ghost" data-a="revall">Revelar todas</button>` : "") + dlEl(S.dl) : ""}</div>`;
   return themeBanner() + `<div class="sec"><h2>Telepatia</h2><span class="muted small">a dica, ${tierMode() ? "o tier" : "o número"} real e os chutes</span></div>${prog}<div class="duos">${rows}</div>${all ? imgBtn() + readyBtn(S.round >= S.settings.rounds ? "Ver o resultado final" : "Próxima rodada") : ""}`;
@@ -870,7 +868,7 @@ function pStatus(p) {
   if (!on) return ["off", "💤"];
   if (ph === "answer") { const cs = S.cards.filter(c => c.pid === p.pid); if (!cs.length) return ["role", duo() ? "👂" : ""]; return cs.every(c => c.ans || c.done) ? ["ok", ""] : ["typing", ""]; }
   if (ph === "guess") { if (S.cards.some(c => c.pid === p.pid)) return ["role", "💡"]; return (S.guessed || []).includes(p.pid) ? ["ok", ""] : ["typing", ""]; }
-  if (ph === "tvote") { const c = cardBy(S.tier.queue[S.tier.cur]); if (c && c.pid === p.pid) return ["role", "🃏"]; return (S.tier.voted || []).includes(p.pid) ? ["ok", ""] : ["typing", ""]; }
+  if (ph === "tvote") { const c = cardBy(S.tier.queue[S.tier.cur]); return (S.tier.voted || []).includes(p.pid) ? ["ok", ""] : ["typing", ""]; }
   if (ph === "reveal" && S.res) { const id = S.res.order[(S.revN || 0) - 1], c = id && cardBy(id); if (c && c.pid === p.pid && now() - (S.revT || 0) < 2500) return ["spot", ""]; }
   if (["order", "tplace", "reveal", "tshow", "tboard"].includes(ph)) return p.ready ? ["ok", ""] : ["wait", ""];
   return ["", ""];
@@ -1010,10 +1008,10 @@ function rulesModal() {
   return `<div class="modal" data-a="rulesclose"><div class="mbox col" data-stop="1"><div class="row"><h2>Como funciona</h2><span class="spacer"></span><button class="btn sm" data-a="rulesclose">Fechar</button></div>
   <h3>🎚️ Escala</h3><ul><li>Cada jogador recebe um número secreto de 1 a 100. Ninguém tem número repetido.</li><li>Sai um tema, por exemplo <i>Seleções do mundo (1 = mais fraca, 100 = mais forte)</i>. Quem tirou 7 pode responder “Venezuela”; quem tirou 96, “Brasil”.</li><li>Todo mundo vê as respostas, mas não os números. O grupo conversa e monta a lista com o maior no topo e o menor na base.</li><li>Os números são revelados um por um, de baixo pra cima.</li></ul>
   <p><b>Cooperativo:</b> uma única ordem para o grupo todo. Cada carta que tem uma carta menor acima dela custa uma vida (igual ao Ito). Rodada perfeita devolve uma vida. Sobrevivam até o fim.</p>
-  <p><b>Individual:</b> cada um monta em segredo a sua ordem das cartas dos outros. Posição exata +2, errou por uma +1. Se a maioria acertar a posição exata da sua carta, você ganha +2 por responder bem.</p>
+  <p><b>Individual:</b> cada um monta em segredo a sua ordem de todas as cartas, com a própria no meio. Posição exata +2, errou por uma +1. Se a maioria acertar a posição exata da sua carta, você ganha +2 por responder bem.</p>
   <h3>🏆 Tier List</h3><ul><li>Cada jogador recebe um tier secreto: S, A, B, C, D ou F. Pode repetir.</li><li>Cada um responde algo do tema que combine com o seu tier.</li><li>As cartas são julgadas uma por vez. Todo mundo vota no tier, menos o dono da carta.</li><li>A carta vai para o tier mais votado. Empate: vale o tier mais perto da média dos votos.</li><li>Votou no tier real: +2 (vizinho: +1). Sua carta ficou no seu tier real: +3 (vizinho: +1).</li></ul>
   <p><b>Tier List cooperativa:</b> o grupo monta junto uma tier list só, arrastando as cartas (ninguém mexe na própria). A revelação vai do F ao S. Tier certo não custa nada, errar por um tier custa ½ vida, errar por mais custa 1 vida. Rodada perfeita devolve uma vida.</p>
-  <h3>👥 Duplas (telepatia)</h3><ul><li>Os jogadores são sorteados em duplas (com número ímpar, uma vira trio). O anfitrião pode trocar antes de começar.</li><li>Em cada rodada, um da dupla recebe o número (ou tier) e dá uma dica sobre o tema. O parceiro lê a dica e chuta. Os papéis trocam a cada rodada.</li><li>Escala: até 2 de diferença vale 5 pontos, até 6 vale 4, até 12 vale 3, até 20 vale 2 e até 30 vale 1. Tier List: tier exato 3, vizinho 1.</li></ul>
+  <h3>👥 Duplas (telepatia)</h3><ul><li>Os jogadores são sorteados em duplas (com número ímpar, uma vira trio). O anfitrião pode trocar antes de começar.</li><li>Em cada rodada, um da dupla recebe o número (ou tier) e dá uma dica sobre o tema. O parceiro lê a dica e chuta. Os papéis trocam a cada rodada.</li><li>Escala: <b>cravou o número vale 10</b>, até 2 de diferença vale 5, até 6 vale 4, até 12 vale 3, até 20 vale 2 e até 30 vale 1. Tier List: <b>tier exato 5</b>, vizinho 1.</li></ul>
   <h3>⚡ Rodada relâmpago</h3><ul><li>De vez em quando, a partir da 2ª rodada, cai uma rodada surpresa: 35 s para responder e para ordenar (15 s por voto), chat fechado.</li><li>No cooperativo, rodada perfeita vale +2 vidas. No individual, os pontos valem em dobro.</li></ul>
   <h3 class="icb">${ic("users")} Temas da turma</h3><ul><li>O anfitrião escolhe um nome de turma na sala de espera. Qualquer jogador pode sugerir temas ali mesmo, e os que o anfitrião escreve durante a partida também ficam guardados. No sorteio, os temas da turma ocupam metade das rodadas (dá para mudar para "todas que der" ou "misturados").</li></ul>
   <h3>🎥 Modo streamer e 📸 imagem</h3><ul><li>O modo streamer esconde o código da sala e as suas cartas (tem um botão para espiar por 3 s).</li><li>No fim de cada rodada dá para salvar uma imagem com a escala ou a tier list para mandar no grupo.</li></ul>
@@ -1043,7 +1041,8 @@ document.addEventListener("click", e => {
     case "rules": UI.rules = true; UI.menu = false; render(); break;
     case "rulesclose": UI.rules = false; render(); break;
     case "noinv": UI.invite = ""; UI.err = ""; history.replaceState(null, "", location.pathname); return render();
-    case "av": store("sin_av", k); if (S && me()) act({ t: "avatar", av: k }); render(); break;
+    case "pers": if (PERS.toque(k) && S && me()) act({ t: "avatar", av: store("sin_av"), lk: PERS.eu() }); return void render();
+    case "av": store("sin_av", k); if (S && me()) act({ t: "avatar", av: k, lk: PERS.eu() }); render(); break;
     case "create": case "join": case "rejoin": {
       const nm = ($("#nm") ? $("#nm").value : UI.name).trim(); if (!nm) { UI.err = "Coloque o seu nome."; render(); return; }
       UI.name = nm; store("sin_name", nm); UI.err = "";

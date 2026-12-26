@@ -10,6 +10,7 @@ const FLASH = { tAns: 35, tOrd: 35, tVote: 15 }; // rodada relâmpago
 const REV_FIRST = 2200, REV_MS = 4200, REV_MS_TIER = 3000;
 
 function tlSnap(S, box, f) { box.tl = box.tl || []; const v = {}; S.players.forEach(p => { v[p.pid] = Math.round(f(p)); }); box.tl.push(v); if (box.tl.length > 90) box.tl = box.tl.filter((_, i) => i % 2 === 0 || i === box.tl.length - 1); } // linha do tempo para o gráfico do fim
+const SELF_PTS = 2; // tier list individual: acertar onde a turma vai colocar a sua carta
 function rnd(n) { return Math.floor(Math.random() * n); }
 function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 function clamp(x, a, b) { return Math.max(a, Math.min(b, x)); }
@@ -51,7 +52,8 @@ function fixSolo(S) { // jogador sozinho vira trio com a menor dupla
 }
 function teamOf(S, pid) { return (S.teams || []).findIndex(t => t.includes(pid)); }
 function giverOf(S, ti) { const t = S.teams[ti]; return t[(S.round - 1) % t.length]; }
-function duoScore(S, d) { return isTier(S) ? (d === 0 ? 3 : d === 1 ? 1 : 0) : (d <= 2 ? 5 : d <= 6 ? 4 : d <= 12 ? 3 : d <= 20 ? 2 : d <= 30 ? 1 : 0); }
+// cravar vale o dobro da faixa seguinte: número exato 10, tier exato 5
+function duoScore(S, d) { return isTier(S) ? (d === 0 ? 5 : d === 1 ? 1 : 0) : (d === 0 ? 10 : d <= 2 ? 5 : d <= 6 ? 4 : d <= 12 ? 3 : d <= 20 ? 2 : d <= 30 ? 1 : 0); }
 /* ---------- estatísticas para o resumo ---------- */
 function stat(S, pid) { S.stats = S.stats || {}; return S.stats[pid] = S.stats[pid] || { exact: 0, first: 0 }; }
 function blefe(S, c, err, detail) { if (!(err > 0)) return; if (!S.blefe || err > S.blefe.err) S.blefe = { err, pid: c.pid, ans: c.ans, theme: S.theme.t, detail }; }
@@ -117,7 +119,8 @@ function toOrder(S, t) {
   }
   setPhase(S, "order", t, tmr(S, "tOrd"));
   if (isCoop(S)) S.order = shuffle(S.cards.map(c => c.id));
-  else { S.priv = {}; S.players.forEach(p => { S.priv[p.pid] = shuffle(S.cards.filter(c => c.pid !== p.pid).map(c => c.id)); }); }
+  else { S.priv = {}; S.players.forEach(p => { S.priv[p.pid] = shuffle(S.cards.map(c => c.id)); // a própria carta também entra na ordem
+    }); }
 }
 function card(S, id) { return S.cards.find(c => c.id === id); }
 function lisKeep(vals) {
@@ -142,12 +145,12 @@ function toReveal(S, t) {
     const order = shuffle(S.cards.map(c => c.id)), teams = {}, mul = S.flash ? 2 : 1;
     S.cards.forEach(c => {
       const gs = S.teams[c.team].filter(x => x !== c.pid), g = {}, each = {};
-      gs.forEach(pid => { if (S.guess[pid] != null) { g[pid] = S.guess[pid]; each[pid] = duoScore(S, Math.abs(S.guess[pid] - c.v)); if (each[pid] === (isTier(S) ? 3 : 5)) stat(S, pid).exact++; } });
+      gs.forEach(pid => { if (S.guess[pid] != null) { g[pid] = S.guess[pid]; each[pid] = duoScore(S, Math.abs(S.guess[pid] - c.v)); if (Math.abs(S.guess[pid] - c.v) <= (isTier(S) ? 0 : 2)) stat(S, pid).exact++; } });
       const vals = Object.values(each), pts = vals.length ? Math.round(vals.reduce((a, b) => a + b, 0) / gs.length) * mul : 0;
       const errs = Object.values(g).map(v => Math.abs(v - c.v) / (isTier(S) ? 5 : 99));
       if (errs.length) blefe(S, c, errs.reduce((a, b) => a + b, 0) / errs.length, `${isTier(S) ? "era " + TIERS[c.v] : "era " + c.v}, chutaram ${Object.values(g).map(v => isTier(S) ? TIERS[v] : v).join(" e ")}`);
       if (!gs.length) stat(S, c.pid);
-      teams[c.id] = { team: c.team, guesses: g, each, pts };
+      teams[c.id] = { team: c.team, guesses: g, each, pts, hit: Object.values(g).some(v => v === c.v) };
     });
     S.res = { order, duo: teams }; return;
   }
@@ -166,7 +169,7 @@ function toReveal(S, t) {
     const gain = {}, exact = {}, miss = {}, judges = {}; S.players.forEach(p => gain[p.pid] = { order: 0, bonus: 0 });
     S.players.forEach(p => {
       const L = S.priv[p.pid] || [], tr = L.slice().sort((a, b) => card(S, a).v - card(S, b).v);
-      L.forEach((id, i) => { const d = Math.abs(i - tr.indexOf(id)); gain[p.pid].order += d === 0 ? 2 : d === 1 ? 1 : 0; if (d === 0) { exact[id] = (exact[id] || 0) + 1; stat(S, p.pid).exact++; } miss[id] = (miss[id] || 0) + d / Math.max(1, L.length); judges[id] = (judges[id] || 0) + 1; });
+      L.forEach((id, i) => { const d = Math.abs(i - tr.indexOf(id)); gain[p.pid].order += d === 0 ? 2 : d === 1 ? 1 : 0; if (d === 0) stat(S, p.pid).exact++; if (card(S, id).pid === p.pid) return; /* a opinião do dono não conta para saber se a turma entendeu a carta */ if (d === 0) exact[id] = (exact[id] || 0) + 1; miss[id] = (miss[id] || 0) + d / Math.max(1, L.length); judges[id] = (judges[id] || 0) + 1; });
     });
     S.cards.forEach(c => { const judges = S.players.filter(p => p.pid !== c.pid && (S.priv[p.pid] || []).length).length; if (judges && (exact[c.id] || 0) > judges / 2) gain[c.pid].bonus += 2; });
     if (S.flash) Object.values(gain).forEach(g => { g.order *= 2; g.bonus *= 2; });
@@ -198,7 +201,7 @@ function finishReveal(S) {
 function toTierVote(S, t) { S.tier = { queue: shuffle(S.cards.map(c => c.id)), cur: 0, votes: {}, done: [] }; setPhase(S, "tvote", t, tmr(S, "tVote")); }
 function curCard(S) { return S.tier && card(S, S.tier.queue[S.tier.cur]); }
 function voters(S) { const c = curCard(S); return S.players.filter(p => c && p.pid !== c.pid); }
-function allVoted(S) { return voters(S).every(p => S.tier.votes[p.pid] != null || !isOn(S, p.pid)); }
+function allVoted(S) { return S.players.every(p => S.tier.votes[p.pid] != null || !isOn(S, p.pid)); }
 function tierClose(S, t) {
   const c = curCard(S), V = S.tier.votes, cnt = [0, 0, 0, 0, 0, 0]; let sum = 0, n = 0;
   Object.entries(V).forEach(([pid, v]) => { if (pid !== c.pid) { cnt[v]++; sum += v; n++; } });
@@ -210,8 +213,10 @@ function tierClose(S, t) {
   blefe(S, c, Math.abs(placed - c.v) / 5, `era ${TIERS[c.v]}, o grupo colocou em ${TIERS[placed]}`);
   if (n > 1) { const avg = sum / n, vr = Object.entries(V).filter(([pid]) => pid !== c.pid).reduce((a, [, v]) => a + (v - avg) ** 2, 0) / n; if (vr > 0 && (!S.contro || vr > S.contro.v)) S.contro = { v: vr, pid: c.pid, ans: c.ans, theme: S.theme.t, cnt: cnt.slice() }; }
   const dOwn = Math.abs(placed - c.v), go = (dOwn === 0 ? 3 : dOwn === 1 ? 1 : 0) * mul; if (go) pts[c.pid] = (pts[c.pid] || 0) + go;
+  const self = V[c.pid] != null ? V[c.pid] : null; if (self != null && n && self === placed) pts[c.pid] = (pts[c.pid] || 0) + SELF_PTS * mul; // o dono previu onde a turma ia colocar
+  const votes = Object.assign({}, V); delete votes[c.pid];
   Object.entries(pts).forEach(([pid, g]) => { const p = P(S, pid); if (p) p.pts += g; });
-  const r = { id: c.id, placed, real: c.v, cnt, votes: Object.assign({}, V), pts };
+  const r = { id: c.id, placed, real: c.v, cnt, votes, pts, self, selfHit: self != null && !!n && self === placed };
   S.tier.done.push(r); S.tier.last = r;
   setPhase(S, "tshow", t, 9);
 }
@@ -262,7 +267,7 @@ function applyAction(S, a, pid, t) {
       S.guess[pid] = v; if (allGuessed(S)) toReveal(S, t); return true;
     }
     case "rename": if (!me) return false; me.name = cleanTxt(a.name, 16) || me.name; return true;
-    case "avatar": if (!me) return false; me.av = cleanTxt(a.av, 7); return true;
+    case "avatar": if (!me) return false; me.av = cleanTxt(a.av, 7); if (a.lk != null) me.lk = String(a.lk).replace(/[^\d.]/g, "").slice(0, 44); return true;
     case "chat": { if (chatLocked(S)) return false; const txt = cleanTxt(a.txt, 200); if (!txt) return false; S.chat.push({ n: me ? me.name : "Espectador", c: me ? me.color : "#8d9bb4", txt }); if (S.chat.length > 60) S.chat.splice(0, S.chat.length - 60); return true; }
     case "set": {
       if (!host || S.phase !== "lobby") return false;
@@ -324,7 +329,7 @@ function applyAction(S, a, pid, t) {
       S.place[c.id] = v; S.players.forEach(p => p.ready = false); S.lastMove = { pid, id: c.id, t }; return true;
     }
     case "vote": {
-      if (S.phase !== "tvote" || !me) return false; const c = curCard(S); if (!c || c.pid === pid) return false;
+      if (S.phase !== "tvote" || !me) return false; const c = curCard(S); if (!c) return false; // o voto do dono é um palpite: não entra na conta do tier
       const v = +a.v; if (!(v >= 0 && v <= 5)) return false; S.tier.votes[pid] = v; if (allVoted(S)) tierClose(S, t); return true;
     }
     case "like": { // curtir o tema da rodada (vale para o ranking de temas mais divertidos)

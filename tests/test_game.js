@@ -17,7 +17,7 @@ function game(mode, play, n, cards) {
       S.cards.forEach(c => h({ t: "ans", id: c.id, txt: "resp " + c.v }, c.pid));
     } else if (S.phase === "order") {
       if (play === "coop") { const s = S.cards.slice().sort((a, b) => a.v - b.v); ok(!h({ t: "move", id: s[0].id, to: 1 }, "p1"), "quem não é anfitrião mexeu na ordem do grupo"); if (S.round % 2) s.forEach((c, i) => h({ t: "move", id: c.id, to: i }, S.hostPid)); }
-      else S.players.forEach(p => { const L = S.priv[p.pid].slice().sort((a, b) => S.cards.find(c => c.id === a).v - S.cards.find(c => c.id === b).v); h({ t: "myorder", list: L }, p.pid); });
+      else S.players.forEach(p => { const L = S.priv[p.pid].slice().sort((a, b) => S.cards.find(c => c.id === a).v - S.cards.find(c => c.id === b).v); ok(L.length === S.cards.length, "a própria carta entra na ordem"); h({ t: "myorder", list: L }, p.pid); });
       S.players.forEach(p => h({ t: "ready", v: 1 }, p.pid));
     } else if (S.phase === "tplace") {
       S.cards.forEach((c, i) => { const by = S.players.find(p => p.pid !== c.pid).pid; h({ t: "tplace", id: c.id, tier: i % 3 ? c.v : (c.v + 1) % 6 }, by); });
@@ -27,7 +27,9 @@ function game(mode, play, n, cards) {
       const v = E.view(S, "p1"); ok(Object.keys(v.guess).every(k => k === "p1"), "chute vazou");
       S.cards.forEach(c => S.teams[c.team].filter(x => x !== c.pid).forEach((pid, i) => h({ t: "guess", v: mode === "tier" ? (c.v + i) % 6 : Math.min(100, c.v + i * 7) }, pid)));
     } else if (S.phase === "tvote") {
-      const c = S.cards.find(c => c.id === S.tier.queue[S.tier.cur]); S.players.forEach((p, i) => { if (p.pid !== c.pid) h({ t: "vote", v: i % 2 ? c.v : 5 }, p.pid); });
+      const c = S.cards.find(c => c.id === S.tier.queue[S.tier.cur]); const own = E.P(S, c.pid), p0 = own.pts; h({ t: "vote", v: c.v }, c.pid); // o palpite do dono não entra na votação
+      S.players.forEach(p => { if (p.pid !== c.pid) h({ t: "vote", v: c.v }, p.pid); }); const r = S.tier.last, mul = S.flash ? 2 : 1;
+      ok(r.cnt.reduce((a, b) => a + b, 0) === S.players.length - 1 && r.votes[c.pid] == null, "voto do dono contou"); ok(r.selfHit && own.pts - p0 === (3 + 2) * mul, "palpite certo do dono vale 2");
     } else if (S.phase === "reveal" && S.revN < S.res.order.length) {
       const v = E.view(S, "p2"); const hidden = S.res.order.slice(S.revN).filter(id => S.cards.find(c => c.id === id).pid !== "p2");
       ok(hidden.every(id => v.cards.find(c => c.id === id).v === null), "revelação vazou");
@@ -36,6 +38,11 @@ function game(mode, play, n, cards) {
   }
   ok(S.phase === "final", "não terminou " + mode + play);
   return S;
+}
+{ // duplas: cravar vale 10 na escala e 5 no tier
+  const S = E.newGame("ABCD", "p0", "Ana"); for (let i = 1; i < 4; i++) E.applyAction(S, { t: "join", name: "J" + i }, "p" + i, t); const h = (a, p) => E.applyAction(S, a, p || "p0", t);
+  h({ t: "set", k: "mode", v: "escala" }); h({ t: "set", k: "play", v: "duplas" }); h({ t: "start" }); S.cards.forEach((c, i) => { c.v = 50; h({ t: "ans", id: c.id, txt: "x" }, c.pid); });
+  S.cards.forEach((c, i) => S.teams[c.team].filter(x => x !== c.pid).forEach(p => h({ t: "guess", v: 50 + i }, p))); const D = S.cards.map(c => S.res.duo[c.id]); ok(D[0].pts === 10 && D[0].hit && D[1].pts === 5 && !D[1].hit, "cravar 10, quase 5: " + JSON.stringify(D));
 }
 let S = game("escala", "coop", 5, 1); console.log("coop:", S.won ? "venceu" : "perdeu", "vidas", S.coop.lives, S.coop.hist.map(h => h.lost).join(","));
 S = game("escala", "solo", 6, "up"); console.log("solo:", S.players.map(p => p.name + " " + p.pts).join(" | "));

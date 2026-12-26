@@ -9,15 +9,16 @@ Jogue em: https://sintoniajogo.vercel.app
 ## Modos
 - **Escala** (inspirado no Ito): cada um recebe um número secreto de 1 a 100 (sem repetir), responde algo do tema que combine com o número e o grupo monta a lista com o maior no topo e o menor na base.
   - *Cooperativo*: uma lista só para o grupo. Os números são revelados de baixo pra cima, um por vez (o anfitrião revela, ou sozinho a cada 4 s). Cada carta com uma carta menor acima dela custa uma vida (regra do Ito); rodada perfeita devolve uma vida.
-  - *Individual*: cada um monta em segredo a sua ordem das cartas dos outros. Posição exata +2, vizinha +1. Se a maioria acertar a posição exata da sua carta, +2 para você.
+  - *Individual*: cada um monta em segredo a sua ordem de todas as cartas, **com a própria no meio**. Posição exata +2, vizinha +1. Se a maioria dos outros acertar a posição exata da sua carta, +2 para você.
 - **Tier List**: cada um recebe um tier secreto (S, A, B, C, D ou F, pode repetir) e responde algo do tema que combine com ele.
   - *Cooperativo*: o grupo monta junto uma tier list só, arrastando as cartas (ninguém mexe na própria). A revelação vai do F ao S, uma carta por vez. Tier certo não custa nada, errar por um tier custa ½ vida, errar por mais custa 1 vida; rodada perfeita devolve uma vida.
-  - *Individual*: as cartas são votadas uma a uma (o dono não vota) e vão para o tier mais votado. Empate: o tier mais perto da média dos votos. Votou no tier real +2 (vizinho +1); sua carta no seu tier real +3 (vizinho +1).
-- **Duplas (telepatia)**, nos dois modos: os jogadores são sorteados em duplas (com número ímpar, uma vira trio) e o anfitrião pode trocar antes de começar. Em cada rodada um da dupla recebe o número ou o tier e dá uma dica; o parceiro lê a dica e chuta. Os papéis trocam a cada rodada. Escala: até 2 de diferença vale 5 pontos, até 6 vale 4, até 12 vale 3, até 20 vale 2 e até 30 vale 1. Tier List: tier exato 3, vizinho 1.
+  - *Individual*: as cartas são votadas uma a uma e vão para o tier mais votado. O voto do dono não entra na conta: ele dá um **palpite de onde a turma vai colocar a carta** e ganha +2 se acertar. Empate: o tier mais perto da média dos votos. Votou no tier real +2 (vizinho +1); sua carta no seu tier real +3 (vizinho +1).
+- **Duplas (telepatia)**, nos dois modos: os jogadores são sorteados em duplas (com número ímpar, uma vira trio) e o anfitrião pode trocar antes de começar. Em cada rodada um da dupla recebe o número ou o tier e dá uma dica; o parceiro lê a dica e chuta. Os papéis trocam a cada rodada. Escala: **cravar o número vale 10 pontos**, até 2 de diferença vale 5, até 6 vale 4, até 12 vale 3, até 20 vale 2 e até 30 vale 1. Tier List: **tier exato 5**, vizinho 1.
 
 O anfitrião escolhe modo, rodadas, cartas por jogador (1, 2 ou 1 → 2), vidas, tempos e categorias. Durante a partida pode sortear outro tema ou escrever um tema próprio.
 
 ## Extras
+- **🧑 Personagem**: cada um monta o seu (rosto, cabelo, barba e acessórios) e veste a camisa do clube que escolher. É o mesmo editor do Traíra FC.
 - **⚡ Rodada relâmpago**: a partir da 2ª rodada, de vez em quando cai uma rodada surpresa com 35 s para responder e para ordenar (15 s por voto) e chat fechado. No cooperativo, rodada perfeita vale +2 vidas; no individual, pontos em dobro.
 - **👥 Temas da turma**: o anfitrião escolhe um nome de turma. Qualquer jogador sugere temas na sala de espera, e os escritos durante a partida também ficam guardados. Eles ocupam metade das rodadas (ou todas, ou misturados, à escolha do anfitrião).
 - **📸 Imagem da rodada**: no fim de cada rodada dá para salvar uma imagem com a escala ou a tier list para mandar no grupo.
