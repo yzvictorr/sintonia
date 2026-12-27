@@ -30,4 +30,6 @@ O anfitrião escolhe modo, rodadas, cartas por jogador (1, 2 ou 1 → 2), vidas,
 Futebol, Kings League, Outros esportes, Comidas, Bebidas, Lugares e viagens, Brasil, Profissões, Objetos, Animais, Filmes e séries, Música, Games, Internet, Famosos, Escola e faculdade, Dia a dia, Relacionamentos, Tecnologia, Carros e transporte, Marcas e lojas, Fantasia e poderes, Datas e festas, E se... e Medos e vergonhas.
 
 ## Visual
+Modo claro e modo escuro: o botão fica no topo e, no celular, no menu ☰, também durante a partida. A escolha fica guardada no aparelho.
+
 Três temas (Neon, Papel e Estádio), cartas com brilho holográfico, mesa com os jogadores mostrando quem já respondeu, arrastar as cartas com o dedo ou o mouse, QR code da sala e, no celular, botão principal fixo embaixo com o placar e o chat numa gaveta.

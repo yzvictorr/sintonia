@@ -499,7 +499,7 @@ function topBar() {
     ${S ? `<button class="btn sm ${UI.leaveAsk ? "red" : "ghost"} icb" data-a="leave" title="Sair da sala">${ic("exit")}${UI.leaveAsk ? " Sair mesmo?" : mob ? "" : " Sair"}</button>` : ""}</div></header>`;
 }
 function menuSheet() { const mob = isMobile(); return `${UI.menu && mob ? `<div class="sheet2 top0" data-a="menuclose"><div class="sheetbox2 menubox" data-stop="1"><span class="handle"></span>
-      <button class="btn icb" data-a="lighttog">${ico(document.documentElement.classList.contains("light") ? "lua" : "sol")}</button><span class="small muted" style="align-self:center">Modo claro / escuro</span>
+      <button class="btn icb" data-a="lighttog" data-l="Modo claro / escuro">${ico(document.documentElement.classList.contains("light") ? "lua" : "sol")} Modo claro / escuro</button>
       <button class="btn icb ${UI.streamer ? "red" : ""}" data-a="streamer">${ic("cam")} Modo streamer: ${UI.streamer ? "ligado" : "desligado"}</button>
       <button class="btn icb" data-a="mute">${ic(UI.mute ? "mute" : "sound")} Som: ${UI.mute ? "desligado" : "ligado"}</button>
       <button class="btn icb" data-a="rules">${ic("help")} Como funciona</button></div></div>` : ""}`; }
@@ -1183,13 +1183,16 @@ setInterval(() => { const t = document.querySelector(".dica .tx"); if (t && t.te
 
 /* ---------- modo claro (guardado no aparelho) ---------- */
 (function () { try { if (localStorage.getItem("cg_light") === "1") document.documentElement.classList.add("light"); } catch (e) { } })();
+// a barra do navegador no celular acompanha o tema
+function corBarra() { const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = document.documentElement.classList.contains("light") ? "#fffdf8" : "#0a0b0e"; }
+corBarra();
 function thmBtn() { const on = document.documentElement.classList.contains("light"); return `<button class="btn sm ghost icb thm" data-a="lighttog" title="${on ? "Modo escuro" : "Modo claro"}">${ico(on ? "lua" : "sol")}</button>`; }
 document.addEventListener("click", e => {
   const b = e.target.closest && e.target.closest('[data-a="lighttog"]'); if (!b) return; e.stopPropagation(); e.preventDefault();
   const html = document.documentElement; html.classList.add("thm-anim"); const on = html.classList.toggle("light"); setTimeout(() => html.classList.remove("thm-anim"), 450);
-  try { localStorage.setItem("cg_light", on ? "1" : "0"); } catch (_) { }
+  try { localStorage.setItem("cg_light", on ? "1" : "0"); } catch (_) { } corBarra();
   document.body.dataset.theme = on ? "papel" : "neon";
-  document.querySelectorAll('[data-a="lighttog"]').forEach(x => { x.innerHTML = ico(on ? "lua" : "sol"); x.title = on ? "Modo escuro" : "Modo claro"; });
+  document.querySelectorAll('[data-a="lighttog"]').forEach(x => { x.innerHTML = ico(on ? "lua" : "sol") + (x.dataset.l ? " " + x.dataset.l : ""); x.title = on ? "Modo escuro" : "Modo claro"; });
 }, true);
 
 /* ---------- transição entre telas: quando a tela muda de verdade, o conteúdo entra deslizando ---------- */
@@ -1554,7 +1557,7 @@ const TUTO_TIPS = [
   }, true);
   document.addEventListener("keydown", ev => { if (!el || el.style.display === "none") return; if (ev.key === "Escape") close(); if (ev.key === "ArrowRight" && i < C.steps.length - 1) { i++; draw(); } if (ev.key === "ArrowLeft" && i) { i--; draw(); } });
   // botão "Tutorial" ao lado do botão de regras
-  const mark = () => { document.querySelectorAll(C.anchor).forEach(b => { if (b.dataset.tuok) return; b.dataset.tuok = "1"; const n = document.createElement("button"); n.className = b.className + " tuto-open"; n.dataset.tu = "open"; n.type = "button"; n.title = "Tutorial rápido"; n.innerHTML = C.small && b.matches(C.small) ? "🎓" : "🎓 Tutorial"; b.insertAdjacentElement("afterend", n); }); };
+  const mark = () => { document.querySelectorAll(C.anchor).forEach(b => { if (b.dataset.tuok) return; b.dataset.tuok = "1"; const n = document.createElement("button"); n.className = b.className + " tuto-open"; n.dataset.tu = "open"; n.type = "button"; n.title = "Tutorial rápido"; n.innerHTML = C.small && b.matches(C.small) && !b.closest(".menubox,.sheetbox") ? "🎓" : "🎓 Tutorial"; b.insertAdjacentElement("afterend", n); }); };
   new MutationObserver(mark).observe(document.documentElement, { childList: true, subtree: true });
   window.addEventListener("load", mark); // o tutorial só abre pelo botão; quem está começando recebe dicas durante a primeira partida
   if (LS.get(C.key) && !LS.get(C.key + "_v2")) LS.set(C.key + "_fim", "1"); // já conhecia o jogo antes das dicas existirem
