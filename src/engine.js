@@ -280,7 +280,8 @@ function applyAction(S, a, pid, t) {
       else if (k === "flash") st.flash = +v ? 1 : 0;
       else if (k === "tw") { if (![0, 50, 100].includes(+v)) return false; st.tw = +v; }
       else if (["tAns", "tOrd", "tVote"].includes(k)) st[k] = clamp(+v || 0, 0, 900);
-      else if (k === "cat") { const all = CATS.map(c => c.id).concat(S.turma && S.turma.list.length ? ["turma"] : []); let cur = st.cats.length ? st.cats.slice() : all.slice(); cur = cur.includes(v) ? cur.filter(x => x !== v) : cur.concat(v); st.cats = cur.length === all.length || !cur.length ? [] : cur; }
+      else if (k === "cat") { const all = CATS.map(c => c.id).concat(S.turma && S.turma.list.length ? ["turma"] : []); if (!all.includes(v)) return false; let cur = st.cats.slice(); // nada marcado = todas misturadas; o toque marca só o que se quer jogar
+        cur = cur.includes(v) ? cur.filter(x => x !== v) : cur.concat(v); st.cats = cur.length === all.length || !cur.length ? [] : cur; }
       else if (k === "allcats") st.cats = [];
       else return false;
       return true;

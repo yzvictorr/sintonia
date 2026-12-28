@@ -63,6 +63,11 @@ S = game("tier", "solo", 7, 1); console.log("tier:", S.players.map(p => p.name +
   const m = seen.filter(x => x.cat === "turma"); ok(new Set(seen.map(x => x.key)).size === seen.length, "tema repetido"); ok(m.every(x => x.by), "sem autor");
   if (tw === 50) ok(m.length === Math.min(qt, 5), "metade: " + m.length); if (tw === 100) ok(m.length === Math.min(qt, rounds), "todas: " + m.length);
 } });
+// categorias: o toque marca só o que se quer jogar; sem nada marcado, valem todas
+{ const S = E.newGame("ABCD", "p0", "Ana"), set = (k, v, p) => E.applyAction(S, { t: "set", k, v }, p || "p0", t), [a, b] = CATS.map(c => c.id); E.applyAction(S, { t: "join", name: "Bia" }, "p1", t);
+  set("cat", a); ok(S.settings.cats.join() === a, "primeiro toque marca só uma"); set("cat", b); ok(S.settings.cats.length === 2, "segundo toque soma"); set("cat", a); ok(S.settings.cats.join() === b, "toque de novo tira");
+  ok(!set("cat", "nada") && !set("cat", a, "p1"), "categoria inválida ou de quem não é anfitrião"); for (let i = 0; i < 60; i++) ok(E.drawTheme(S).cat === b, "sorteou fora da escolha");
+  set("cat", b); ok(!S.settings.cats.length, "sem nada volta para todas"); CATS.forEach(c => set("cat", c.id)); ok(!S.settings.cats.length, "todas marcadas"); set("cat", a); set("allcats", 1); ok(!S.settings.cats.length, "botão de todas"); }
 for (let n = 1; n <= 24; n++) { const d = E.dealTiers(n); ok(d.length === n, "tiers"); }
 console.log("polêmica:", S.contro && S.contro.ans, "| blefe:", S.blefe && S.blefe.detail);
 console.log("temas:", ALL_THEMES, "| tudo certo");

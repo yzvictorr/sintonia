@@ -15,7 +15,7 @@ Jogue em: https://sintoniajogo.vercel.app
   - *Individual*: as cartas são votadas uma a uma e vão para o tier mais votado. O voto do dono não entra na conta: ele dá um **palpite de onde a turma vai colocar a carta** e ganha +2 se acertar. Empate: o tier mais perto da média dos votos. Votou no tier real +2 (vizinho +1); sua carta no seu tier real +3 (vizinho +1).
 - **Duplas (telepatia)**, nos dois modos: os jogadores são sorteados em duplas (com número ímpar, uma vira trio) e o anfitrião pode trocar antes de começar. Em cada rodada um da dupla recebe o número ou o tier e dá uma dica; o parceiro lê a dica e chuta. Os papéis trocam a cada rodada. Escala: **cravar o número vale 10 pontos**, até 2 de diferença vale 5, até 6 vale 4, até 12 vale 3, até 20 vale 2 e até 30 vale 1. Tier List: **tier exato 5**, vizinho 1.
 
-O anfitrião escolhe modo, rodadas, cartas por jogador (1, 2 ou 1 → 2), vidas, tempos e categorias. Durante a partida pode sortear outro tema ou escrever um tema próprio.
+O anfitrião escolhe modo, rodadas, cartas por jogador (1, 2 ou 1 → 2), vidas, tempos e categorias. Nas categorias, basta tocar nas que quer jogar; sem nenhuma marcada, entram todas. Durante a partida pode sortear outro tema ou escrever um tema próprio.
 
 ## Extras
 - **🧑 Personagem**: cada um monta o seu (rosto, cabelo, barba e acessórios) e veste a camisa do clube que escolher. É o mesmo editor do Traíra FC.
