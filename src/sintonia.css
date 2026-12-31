@@ -1076,3 +1076,6 @@ html.light .dpts em{color:#a86a00}
 .ava{overflow:hidden}.ava .pers{width:100%!important;height:100%!important;display:block}.tagw .av .pers{width:24px;height:24px;margin:-4px -2px;vertical-align:middle}
 /* categorias marcadas bem à vista no modo claro */
 html.light #app .catpick button{opacity:1}html.light #app .catpick button.on{background:#c4158f;color:#fff;border-color:#2a1250}html.light #app .catpick button.on :is(span,em,i,svg){color:#fff!important}
+/* celular: o botão de pronto ocupa a linha toda; a contagem e o "avançar" ficam embaixo */
+@media(max-width:820px){.readybar{flex-wrap:wrap;gap:6px 10px;padding:8px}.readybar .btn.big{flex:1 0 100%;font-size:18px!important;padding:10px 12px!important;min-height:52px}
+.readybar .muted{flex:1}.readybar .btn.ghost.sm{min-height:40px}}

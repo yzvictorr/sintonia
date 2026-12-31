@@ -359,7 +359,7 @@ function srvConnect(code, create) {
   NET.code = code; store("sin_last", code);
   let ws; try { ws = new WebSocket(srvUrl(code)); } catch (e) { return srvRetry(); }
   NET.ws = ws;
-  ws.onopen = () => { NET.tries = 0; ws.send(JSON.stringify({ t: "hello", pid: MYPID, code, create: create ? { name: UI.name } : undefined })); if (NET.queue.length) srvSend({ t: "in", q: NET.queue }); };
+  ws.onopen = () => { NET.tries = 0; ws.send(JSON.stringify({ t: "hello", pid: MYPID, tok: ctTok() || undefined, code, create: create ? { name: UI.name } : undefined })); if (NET.queue.length) srvSend({ t: "in", q: NET.queue }); };
   ws.onmessage = ev => { let m; try { m = JSON.parse(ev.data); } catch (e) { return; } onSrv(m); };
   ws.onclose = () => { if (NET.ws === ws) { NET.ws = null; srvRetry(); } };
   clearInterval(NET.hb); NET.hb = setInterval(() => srvSend({ t: "hb" }), 15000);
@@ -483,7 +483,7 @@ function render() {
   const ae = document.activeElement, keep = ae && ae.id ? { id: ae.id, s: ae.selectionStart } : null;
   const key = S ? S.phase + S.round + (S.tier ? S.tier.cur : "") : "home"; const changed = key !== render.key, sy = changed ? 0 : window.scrollY; render.key = key;
   const ch = document.querySelector(".chat .msgs"), atBottom = !ch || ch.scrollHeight - ch.scrollTop - ch.clientHeight < 40;
-  setApp(topBar() + `<main class="wrap ${changed ? "enter" : ""}">${window.tipBar ? tipBar() : ""}${S ? room() : homeView()}</main>` + (UI.rules ? rulesModal() : "") + (UI.qr ? qrModal() : "") + vinheta() + mobileBar() + menuSheet());
+  setApp(topBar() + `<main class="wrap ${changed ? "enter" : ""}">${window.tipBar ? tipBar() : ""}${S ? room() : homeView()}</main>` + (UI.qr ? qrModal() : "") + vinheta() + mobileBar() + menuSheet());
   if (UI.qr) drawQR();
   if (keep) { const el = document.getElementById(keep.id); if (el) { el.focus(); if (keep.s != null && el.setSelectionRange) try { el.setSelectionRange(keep.s, keep.s); } catch (e) { } } }
   window.scrollTo(0, sy);
@@ -522,7 +522,7 @@ function chatBox() { if (S.flash && ["answer", "order", "tplace", "tvote"].inclu
 
 /* ---------- início ---------- */
 function inviteView() {
-  return `<section class="invwrap"><div class="card col play invcard" id="jogar"><span class="kick">Você foi convidado</span><h2>Sala <b class="num">${esc(UI.invite)}</b></h2><label class="f" for="nm">Seu nome<input type="text" id="nm" maxlength="16" value="${esc(UI.name)}" placeholder="Ex.: Igão" autocomplete="off" enterkeyhint="go"></label><div class="f">Seu personagem${PERS.editor(Object.assign({}, S && me(), { av: store("sin_av"), name: UI.name || "Você" }))}</div><div class="f">Sua camisa${kitPicker(store("sin_av"), UI.name)}</div><input type="hidden" id="code" value="${esc(UI.invite)}"><button class="btn gold big" data-a="join">Entrar na sala</button><div class="err">${esc(UI.err)}</div><button class="btn sm ghost" data-a="noinv">Ver o jogo ou criar outra sala</button></div></section>`;
+  return `<section class="invwrap"><div class="card col play invcard" id="jogar"><span class="kick">Você foi convidado</span><h2>Sala <b class="num">${esc(UI.invite)}</b></h2><label class="f" for="nm">Seu nome<input type="text" id="nm" maxlength="16" value="${esc(UI.name)}" placeholder="Ex.: Igão" autocomplete="off" enterkeyhint="go"></label><div class="f">Seu personagem${PERS.editor(Object.assign({}, S && me(), { av: store("sin_av"), name: UI.name || "Você" }))}</div><div class="f">Sua camisa${kitPicker(store("sin_av"), UI.name)}</div><input type="hidden" id="code" value="${esc(UI.invite)}">${contaLinha()}<button class="btn gold big" data-a="join">Entrar na sala</button><div class="err">${esc(UI.err)}</div><button class="btn sm ghost" data-a="noinv">Ver o jogo ou criar outra sala</button></div></section>`;
 }
 // cartão de criar/entrar na sala, usado pela página inicial
 function playCard() {
@@ -530,7 +530,7 @@ function playCard() {
     <div class="row"><span class="pi">${ico("grupo")}</span><div><h3>Jogar online</h3><span class="muted small">Crie uma sala e mande o link para os amigos. Cada um joga no próprio celular.</span></div></div>
     <div class="grid2"><label class="f" for="nm">Seu nome<input type="text" id="nm" maxlength="16" value="${esc(UI.name)}" placeholder="Ex.: Igão" autocomplete="off"></label>
     <div class="f">Seu personagem${PERS.editor(Object.assign({}, S && me(), { av: store("sin_av"), name: UI.name || "Você" }))}</div><div class="f">Sua camisa${kitPicker(store("sin_av"), UI.name)}</div></div>
-    ${window.CG_SERVER ? `<div class="row"><button class="btn gold big" data-a="create">Criar sala</button><span class="muted small">ou</span><input type="text" id="code" maxlength="4" placeholder="Código" value="${esc(UI.invite)}" style="max-width:130px;text-transform:uppercase" autocomplete="off"><button class="btn big" data-a="join">Entrar</button></div>
+    ${window.CG_SERVER ? `${contaLinha()}<div class="row"><button class="btn gold big" data-a="create">Criar sala</button><span class="muted small">ou</span><input type="text" id="code" maxlength="4" placeholder="Código" value="${esc(UI.invite)}" style="max-width:130px;text-transform:uppercase" autocomplete="off"><button class="btn big" data-a="join">Entrar</button></div>
     ${rooms().length ? `<div class="row"><span class="small muted">Voltar para:</span>${rooms().slice(0, 3).map(r => `<button class="btn sm" data-a="rejoin" data-k="${esc(r.code)}">Sala ${codeTxt(r.code)}</button>`).join("")}</div>` : ""}`
     : `<div class="warn">O servidor das salas ainda não foi configurado nesta versão (arquivo <b>config.js</b>).</div>`}
     <div class="err">${esc(UI.err)}</div></div>`;
@@ -970,18 +970,18 @@ function finalView0() {
   if (coop() && S.coop) {
     const won = S.won;
     return `<section class="endhero ${won ? "good" : "bad"}">${won ? `<div class="champtf">${trofeu3d({ html: ic("trophy"), c: "#2fe0c0" })}</div>` : ""}<span class="kick">${won ? "Vitória do grupo" : "Fim de jogo"}</span><h1>${won ? "Vocês estão em sintonia!" : "Perderam a sintonia"}</h1><p>${won ? `Sobreviveram às ${S.settings.rounds} rodadas com ${fmtL(S.coop.lives)} ${S.coop.lives > 1 ? "vidas" : "vida"} sobrando e ${S.coop.perfect} ${plural(S.coop.perfect, "rodada perfeita", "rodadas perfeitas")}.` : `As vidas acabaram na rodada ${S.round}. ${S.coop.perfect} ${plural(S.coop.perfect, "rodada perfeita", "rodadas perfeitas")} no caminho.`}</p>${livesHTML()}</section>
-      ${shareTop()}${awardsHTML()}<div class="card col"><h3>Rodadas</h3><div class="hist big">${S.coop.hist.map(x => `<div><span class="muted">Rodada ${x.round}</span> <span class="el">${esc(x.theme)}</span> <b class="${x.lost ? "bad" : "ok"}">${x.flash ? "⚡ " : ""}${x.lost ? `−${fmtL(x.lost)} ${x.lost > 1 ? "vidas" : "vida"}` : "Perfeita"}</b></div>`).join("")}</div></div>${again}`;
+      ${contaPontos()}${shareTop()}${awardsHTML()}<div class="card col"><h3>Rodadas</h3><div class="hist big">${S.coop.hist.map(x => `<div><span class="muted">Rodada ${x.round}</span> <span class="el">${esc(x.theme)}</span> <b class="${x.lost ? "bad" : "ok"}">${x.flash ? "⚡ " : ""}${x.lost ? `−${fmtL(x.lost)} ${x.lost > 1 ? "vidas" : "vida"}` : "Perfeita"}</b></div>`).join("")}</div></div>${again}`;
   }
   if (duo()) {
     const tp = S.teamPts || [], rk = S.teams.map((t, i) => i).sort((a, b) => tp[b] - tp[a]), top = rk.slice(0, 3), ord = [1, 0, 2].filter(i => top[i] != null);
     return `<section class="endhero"><div class="champtf">${trofeu3d({ html: AV(pl(S.teams[rk[0]][0])), c: pl(S.teams[rk[0]][0]).color })}</div><span class="kick">Resultado final · Duplas</span><h1>${esc(teamName(rk[0]))} ${rk[1] != null && tp[rk[1]] === tp[rk[0]] ? "empataram no topo" : "venceram!"}</h1><p>${tierMode() ? "Tier List" : "Escala"} em duplas · ${S.settings.rounds} rodadas</p>
       <div class="podium">${ord.map(i => { const ti = top[i], col = pl(S.teams[ti][0]).color; return `<div class="pd p${i + 1}" style="--c:${col}"><span class="avs2">${S.teams[ti].map(pid => avatar(pl(pid))).join("")}</span><b>${esc(teamName(ti))}</b><span class="num">${tp[ti]} ${plural(tp[ti], "pt", "pts")}</span><i>${i + 1}º</i></div>`; }).join("")}</div></section>
-      ${shareTop()}${awardsHTML()}<div class="card col"><h3>Classificação</h3><div class="board">${rk.map((ti, k) => `<div class="${ti === myTeam() ? "mine" : ""}"><span class="pos num">${k + 1}</span>${teamTag(ti)}<span class="spacer"></span><b class="num">${tp[ti]}</b></div>`).join("")}</div></div>${again}`;
+      ${contaPontos()}${shareTop()}${awardsHTML()}<div class="card col"><h3>Classificação</h3><div class="board">${rk.map((ti, k) => `<div class="${ti === myTeam() ? "mine" : ""}"><span class="pos num">${k + 1}</span>${teamTag(ti)}<span class="spacer"></span><b class="num">${tp[ti]}</b></div>`).join("")}</div></div>${again}`;
   }
   const rk = S.players.slice().sort((a, b) => b.pts - a.pts), top = rk.slice(0, 3), ord = [1, 0, 2].filter(i => top[i]);
   return `<section class="endhero"><div class="champtf">${trofeu3d({ html: AV(rk[0]), c: rk[0].color })}</div><span class="kick">Resultado final</span><h1>${esc(rk[0].name)} ${rk[1] && rk[1].pts === rk[0].pts ? "e cia. empataram" : "venceu!"}</h1><p>${tierMode() ? "Tier List individual" : "Escala individual"} · ${S.settings.rounds} rodadas</p>
     <div class="podium">${ord.map(i => { const p = top[i]; return `<div class="pd p${i + 1}" style="--c:${p.color}">${avatar(p, true)}<b>${esc(p.name)}</b><span class="num">${p.pts} ${plural(p.pts, "pt", "pts")}</span><i>${i + 1}º</i></div>`; }).join("")}</div></section>${timelineHTML(S.tl, { title: "Pontos rodada a rodada" })}
-    ${shareTop()}${awardsHTML()}<div class="card col"><h3>Classificação</h3><div class="board">${rk.map((p, i) => `<div class="${p.pid === MYPID ? "mine" : ""}"><span class="pos num">${i + 1}</span>${tag(p.pid)}<span class="spacer"></span><b class="num">${p.pts}</b></div>`).join("")}</div></div>${again}`;
+    ${contaPontos()}${shareTop()}${awardsHTML()}<div class="card col"><h3>Classificação</h3><div class="board">${rk.map((p, i) => `<div class="${p.pid === MYPID ? "mine" : ""}"><span class="pos num">${i + 1}</span>${tag(p.pid)}<span class="spacer"></span><b class="num">${p.pts}</b></div>`).join("")}</div></div>${again}`;
 }
 async function saveResumo() {
   try { await Promise.all(["900 60px 'Big Shoulders Display'", "800 30px Archivo"].map(f => document.fonts.load(f))); } catch (e) { }
@@ -1005,20 +1005,6 @@ async function saveResumo() {
 }
 
 /* ---------- como funciona ---------- */
-function rulesModal() {
-  return `<div class="modal" data-a="rulesclose"><div class="mbox col" data-stop="1"><div class="row"><h2>Como funciona</h2><span class="spacer"></span><button class="btn sm" data-a="rulesclose">Fechar</button></div>
-  <h3>🎚️ Escala</h3><ul><li>Cada jogador recebe um número secreto de 1 a 100. Ninguém tem número repetido.</li><li>Sai um tema, por exemplo <i>Seleções do mundo (1 = mais fraca, 100 = mais forte)</i>. Quem tirou 7 pode responder “Venezuela”; quem tirou 96, “Brasil”.</li><li>Todo mundo vê as respostas, mas não os números. O grupo conversa e monta a lista com o maior no topo e o menor na base.</li><li>Os números são revelados um por um, de baixo pra cima.</li></ul>
-  <p><b>Cooperativo:</b> uma única ordem para o grupo todo. Cada carta que tem uma carta menor acima dela custa uma vida (igual ao Ito). Rodada perfeita devolve uma vida. Sobrevivam até o fim.</p>
-  <p><b>Individual:</b> cada um monta em segredo a sua ordem de todas as cartas, com a própria no meio. Posição exata +2, errou por uma +1. Se a maioria acertar a posição exata da sua carta, você ganha +2 por responder bem.</p>
-  <h3>🏆 Tier List</h3><ul><li>Cada jogador recebe um tier secreto: S, A, B, C, D ou F. Pode repetir.</li><li>Cada um responde algo do tema que combine com o seu tier.</li><li>As cartas são julgadas uma por vez. Todo mundo vota no tier, menos o dono da carta.</li><li>A carta vai para o tier mais votado. Empate: vale o tier mais perto da média dos votos.</li><li>Votou no tier real: +2 (vizinho: +1). Sua carta ficou no seu tier real: +3 (vizinho: +1).</li></ul>
-  <p><b>Tier List cooperativa:</b> o grupo monta junto uma tier list só, arrastando as cartas (ninguém mexe na própria). A revelação vai do F ao S. Tier certo não custa nada, errar por um tier custa ½ vida, errar por mais custa 1 vida. Rodada perfeita devolve uma vida.</p>
-  <h3>👥 Duplas (telepatia)</h3><ul><li>Os jogadores são sorteados em duplas (com número ímpar, uma vira trio). O anfitrião pode trocar antes de começar.</li><li>Em cada rodada, um da dupla recebe o número (ou tier) e dá uma dica sobre o tema. O parceiro lê a dica e chuta. Os papéis trocam a cada rodada.</li><li>Escala: <b>cravou o número vale 10</b>, até 2 de diferença vale 5, até 6 vale 4, até 12 vale 3, até 20 vale 2 e até 30 vale 1. Tier List: <b>tier exato 5</b>, vizinho 1.</li></ul>
-  <h3>⚡ Rodada relâmpago</h3><ul><li>De vez em quando, a partir da 2ª rodada, cai uma rodada surpresa: 35 s para responder e para ordenar (15 s por voto), chat fechado.</li><li>No cooperativo, rodada perfeita vale +2 vidas. No individual, os pontos valem em dobro.</li></ul>
-  <h3 class="icb">${ic("users")} Temas da turma</h3><ul><li>O anfitrião escolhe um nome de turma na sala de espera. Qualquer jogador pode sugerir temas ali mesmo, e os que o anfitrião escreve durante a partida também ficam guardados. No sorteio, os temas da turma ocupam metade das rodadas (dá para mudar para "todas que der" ou "misturados").</li></ul>
-  <h3>🎥 Modo streamer e 📸 imagem</h3><ul><li>O modo streamer esconde o código da sala e as suas cartas (tem um botão para espiar por 3 s).</li><li>No fim de cada rodada dá para salvar uma imagem com a escala ou a tier list para mandar no grupo.</li></ul>
-  <h3>Dicas</h3><ul><li>Joguem em call: a graça é discutir. O app guarda as respostas e monta a lista.</li><li>O anfitrião pode sortear outro tema ou escrever um tema próprio na hora.</li><li>“Cartas por jogador 1 → 2”: na segunda metade da partida cada um recebe 2 cartas.</li></ul></div></div>`;
-}
-
 /* ---------- relógios e animação ---------- */
 function clocks() {
   document.querySelectorAll("[data-dl]").forEach(el => { const d = +el.dataset.dl; if (!d) { el.textContent = ""; return; } const s = Math.max(0, Math.ceil((d - now()) / 1000)); el.textContent = s >= 60 ? Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0") : s + "s"; el.classList.toggle("hot", s <= 10); });
@@ -1039,8 +1025,7 @@ document.addEventListener("click", e => {
   e.preventDefault();
   switch (a) {
     case "home": if (!S) window.scrollTo(0, 0); break;
-    case "rules": UI.rules = true; UI.menu = false; render(); break;
-    case "rulesclose": UI.rules = false; render(); break;
+    case "rules": UI.menu = false; render(); gdAbre("regras"); break;
     case "noinv": UI.invite = ""; UI.err = ""; history.replaceState(null, "", location.pathname); return render();
     case "pers": if (PERS.toque(k) && S && me()) act({ t: "avatar", av: store("sin_av"), lk: PERS.eu() }); return void render();
     case "av": store("sin_av", k); if (S && me()) act({ t: "avatar", av: k, lk: PERS.eu() }); render(); break;
@@ -1106,7 +1091,6 @@ document.addEventListener("click", e => {
 document.addEventListener("input", e => {
   if (e.target.id === "gv") { UI.gv = +e.target.value; const b = $("#gvshow"); if (b) { b.textContent = UI.gv; b.parentElement.style.setProperty("--k", numCol(UI.gv)); } e.target.style.setProperty("--p", UI.gv + "%"); const bt = document.querySelector("[data-a=guessn]"); if (bt) bt.textContent = "Chutar " + UI.gv; return; } const d = e.target.dataset && e.target.dataset.draft; if (d) UI.draft[d] = e.target.value; if (e.target.id === "nm") UI.name = e.target.value; });
 document.addEventListener("keydown", e => {
-  if (e.key === "Escape" && UI.rules) { UI.rules = false; render(); return; }
   if (e.key !== "Enter") return;
   if (e.target.id === "chatin") { e.preventDefault(); sendChat(); }
   else if (e.target.dataset && e.target.dataset.draft) { e.preventDefault(); sendAns(e.target.dataset.draft); }
