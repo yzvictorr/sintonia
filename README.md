@@ -33,3 +33,26 @@ Futebol, Kings League, Outros esportes, Comidas, Bebidas, Lugares e viagens, Bra
 Modo claro e modo escuro: o botão fica no topo e, no celular, no menu ☰, também durante a partida. A escolha fica guardada no aparelho.
 
 Três temas (Neon, Papel e Estádio), cartas com brilho holográfico, mesa com os jogadores mostrando quem já respondeu, arrastar as cartas com o dedo ou o mouse, QR code da sala e, no celular, botão principal fixo embaixo com o placar e o chat numa gaveta.
+
+## Como jogar e novidades 📖
+O botão de regras abre o guia do jogo: a partida passo a passo, um exemplo, dicas e as regras completas. O megafone no topo da página inicial mostra o que mudou em cada atualização, com um ponto vermelho enquanto houver novidade não vista.
+- `src/guia-texto.js`: os textos do guia deste jogo.
+- `src/novidades.json`: a lista de atualizações, da mais nova para a mais antiga. **Toda publicação ganha uma entrada aqui**: `d` é a data, `t` o título e `i` os itens. O `build.py` copia para `docs/novidades.json`, que a Central da Resenha lê.
+- `src/guia.js`: a janela, igual nos 9 jogos. Mudou num, copie para os outros.
+
+## Conta e ranking da resenha 🏅
+O login (Discord ou Google) é feito uma vez na Central e vale aqui. Quando a partida acaba, o servidor da sala manda o resultado para o servidor de contas, que fica no Prancheta, e a tela mostra os pontos. Sem conta dá para jogar igual, só não pontua.
+- No modo em grupo não tem ponto: fica guardado o recorde de rodadas perfeitas e com quem foi. Em dupla, os dois ficam com a mesma colocação.
+- `src/placar.js`: diz quem ganhou neste jogo. `src/conta-sala.js` (servidor) e `src/conta.js` (site) são iguais nos jogos com conta: mudou num, copie para os outros.
+- A ligação com o Prancheta é interna do Cloudflare (`services`, no `wrangler.jsonc`), sem endereço na internet. **O servidor do Prancheta precisa ser publicado antes**, senão a publicação deste falha.
+- As regras dos pontos estão no README do Prancheta. Teste: `node tests/test_contas.js`, lá.
+
+## A mesa da turma 🃏
+- Na sala de espera, todo mundo aparece sentado em volta da mesa, com uma cadeira livre para quem ainda vai chegar (`src/roda.js`).
+- No modo cooperativo, a mesa simula uma rodada de Ito: quem escreveu põe a carta virada para baixo na frente, depois as cartas vão para o meio e a ordem é montada ali. Na revelação, o dono da carta comemora ou lamenta.
+- No celular, grupos com mais de 10 pessoas aparecem em mais de uma mesa.
+- No individual, a mesa mostra quem ainda está arrumando a própria ordem, e a ordem verdadeira é montada no meio. Na Tier List, cada voto fica virado na frente da pessoa até a votação fechar.
+- Em duplas, quem joga junto senta de frente (num trio, a terceira pessoa fica ao lado). Um põe a dica, o outro põe o chute virado, e os dois números aparecem na revelação.
+
+## Velocímetro de 1 a 100 🎯
+No modo Escala, o tema mostra o mesmo velocímetro da página inicial (`marcador`, em `src/app.js`). O triângulo amarelo é o seu número e o ponteiro é uma marcação que só você vê. No modo Duplas, o chute é dado arrastando o ponteiro.

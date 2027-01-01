@@ -5,6 +5,8 @@
   "main": "server/worker.js",
   "compatibility_date": "2025-09-01",
   "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "Room" }] },
+  // contas e ranking da resenha: ligação interna com o servidor do Prancheta (que precisa ser publicado antes)
+  "services": [{ "binding": "CONTAS", "service": "reconstroi-fc-salas", "entrypoint": "Contas" }],
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }],
   "observability": { "enabled": true }
 }
