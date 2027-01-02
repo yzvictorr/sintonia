@@ -5,6 +5,7 @@ Uso: python3 build.py
 """
 import os
 D = os.path.dirname(os.path.abspath(__file__))
+from temhas import troca
 src = lambda f: open(os.path.join(D, 'src', f), encoding='utf-8').read()
 nomod = lambda s: s.replace('if (typeof module !== "undefined")', 'if (false)')
 temas, eng = nomod(src('temas.js')), nomod(src('engine.js'))
@@ -15,7 +16,7 @@ for d in ('docs', 'server'):
 site = (src('head.html') + '<style>' + src('style.css') + '\n' + src('sintonia.css') + '</style></head><body data-theme="neon">\n'
         + '<div id="app">' + BOOT + '</div><div id="toast" class="toast" role="status"></div>\n'
         + '<script src="config.js"></script>\n<script>\n' + temas + '\n' + src('personagem.js') + '\nconst NOVIDADES = ' + src('novidades.json').strip() + ';\n' + src('guia-texto.js') + '\n' + src('guia.js') + '\n' + src('conta.js') + '\n' + src('roda.js') + '\n' + src('app.js') + '\n' + src('momento.js') + '\n' + src('volta.js') + '\n</script></body></html>\n')
-open(os.path.join(D, 'docs', 'index.html'), 'w', encoding='utf-8').write(site)
+open(os.path.join(D, 'docs', 'index.html'), 'w', encoding='utf-8').write(troca(site))
 cfg = os.path.join(D, 'docs', 'config.js')
 if not os.path.exists(cfg):
     open(cfg, 'w', encoding='utf-8').write('// endereço do servidor das salas (Cloudflare)\nwindow.CG_SERVER = "";\n')

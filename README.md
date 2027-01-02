@@ -56,3 +56,9 @@ O login (Discord ou Google) é feito uma vez na Central e vale aqui. Quando a pa
 
 ## Velocímetro de 1 a 100 🎯
 No modo Escala, o tema mostra o mesmo velocímetro da página inicial (`marcador`, em `src/app.js`). O triângulo amarelo é o seu número e o ponteiro é uma marcação que só você vê. No modo Duplas, o chute é dado arrastando o ponteiro.
+
+## Leveza no celular 📱
+- `temhas.py` troca, na hora do build, cada regra `:has()` do CSS por uma classe posta por um script pequeno. Com `:has()`, até o relógio andando fazia o celular recalcular a página inteira.
+- A largura da tela fica guardada em `LARG` e só muda no `resize`. Não leia `innerWidth` dentro de timer.
+- Brilhos e barras que se repetem animam com `translate` e `scale`, nunca com `left` ou `width`.
+- Mensagens acumuladas da sala viram um desenho só (`chegaS`), e as caixas com rolagem própria ficam onde estavam (`setApp`, em `src/app.js`).
